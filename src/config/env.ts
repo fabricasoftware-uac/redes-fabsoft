@@ -35,8 +35,8 @@ export const envSchema = z.object({
   // AI Provider (OpenRouter or Google Gemini)
   AI_PROVIDER: z.enum(['auto', 'openrouter', 'gemini']).default('auto'),
   OPENROUTER_API_KEY: optionalNonEmptyString,
-  OPENROUTER_TEXT_MODEL: z.string().min(1).default('google/gemini-2.5-flash'),
-  OPENROUTER_IMAGE_MODEL: z.string().min(1).default('google/gemini-2.5-flash-image'),
+  OPENROUTER_TEXT_MODEL: z.string().min(1).default('google/gemini-3.5-flash-lite'),
+  OPENROUTER_IMAGE_MODEL: z.string().min(1).default('google/gemini-3.1-flash-image'),
 
   // Google Gemini (optional fallback)
   GEMINI_API_KEY: optionalNonEmptyString,

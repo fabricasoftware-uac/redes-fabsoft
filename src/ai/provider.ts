@@ -141,10 +141,79 @@ async function decodeImageUrlToBuffer(url: string): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
+const TEXT_MODEL_FALLBACKS = [
+  'google/gemini-3.5-flash-lite',
+  'google/gemini-3.8-flash',
+  'google/gemini-3.1-flash-lite',
+  'openrouter/auto',
+] as const;
+
+const IMAGE_MODEL_FALLBACKS = [
+  'google/gemini-3.1-flash-image',
+  'google/gemini-3.1-flash-lite-image',
+  'google/gemini-nano-banana-2.1',
+] as const;
+
+interface OpenRouterModelsCatalogResponse {
+  data?: Array<{
+    id?: string;
+    architecture?: { output_modalities?: string[] };
+  }>;
+}
+
+function isModelUnavailableError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    msg.includes('(404)') ||
+    msg.includes('(410)') ||
+    msg.includes('no longer available') ||
+    msg.includes('no provider serves') ||
+    msg.includes('no endpoints found') ||
+    msg.includes('deprecated') ||
+    msg.includes('model not found') ||
+    msg.includes('is not a valid model')
+  );
+}
+
+async function discoverLatestOpenRouterModel(kind: 'text' | 'image'): Promise<string | null> {
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models');
+    if (!res.ok) return null;
+    const catalog = (await res.json()) as OpenRouterModelsCatalogResponse;
+    const models = catalog.data ?? [];
+
+    if (kind === 'image') {
+      const candidate = models.find(
+        (m) =>
+          m.id &&
+          m.id.startsWith('google/gemini') &&
+          !m.id.includes(':batch') &&
+          !m.id.includes('-preview') &&
+          (m.architecture?.output_modalities ?? []).includes('image')
+      );
+      return candidate?.id ?? null;
+    }
+
+    const candidate = models.find(
+      (m) =>
+        m.id &&
+        m.id.startsWith('google/gemini') &&
+        m.id.includes('flash') &&
+        !m.id.includes(':batch') &&
+        !m.id.includes('-preview') &&
+        !(m.architecture?.output_modalities ?? []).includes('image') &&
+        !(m.architecture?.output_modalities ?? []).includes('video')
+    );
+    return candidate?.id ?? 'openrouter/auto';
+  } catch {
+    return null;
+  }
+}
+
 export class OpenRouterProvider implements AIProvider {
   private readonly apiKey: string;
-  private readonly textModel: string;
-  private readonly imageModel: string;
+  private activeTextModel: string;
+  private activeImageModel: string;
   private readonly baseUrl = 'https://openrouter.ai/api/v1/chat/completions';
 
   constructor(options?: {
@@ -154,8 +223,8 @@ export class OpenRouterProvider implements AIProvider {
   }) {
     const env = getEnv();
     this.apiKey = options?.apiKey ?? requireEnv('OPENROUTER_API_KEY');
-    this.textModel = options?.textModel ?? env.OPENROUTER_TEXT_MODEL;
-    this.imageModel = options?.imageModel ?? env.OPENROUTER_IMAGE_MODEL;
+    this.activeTextModel = options?.textModel ?? env.OPENROUTER_TEXT_MODEL;
+    this.activeImageModel = options?.imageModel ?? env.OPENROUTER_IMAGE_MODEL;
   }
 
   private get headers(): Record<string, string> {
@@ -232,32 +301,70 @@ export class OpenRouterProvider implements AIProvider {
   }
 
   async generateJson<T>(params: GenerateJsonParams<T>): Promise<T> {
-    if (params.useWebSearch && !this.textModel.endsWith(':online')) {
-      const onlineModel = `${this.textModel}:online`;
-      try {
-        return await this.requestJson(onlineModel, params);
-      } catch (err) {
-        console.warn(
-          `[openrouter] Web search model (${onlineModel}) failed, falling back to ${this.textModel}:`,
-          err instanceof Error ? err.message : String(err)
-        );
+    const candidates = Array.from(
+      new Set<string>([this.activeTextModel, ...TEXT_MODEL_FALLBACKS])
+    );
+
+    let lastError: unknown;
+    for (const baseModel of candidates) {
+      const attempts =
+        params.useWebSearch && !baseModel.endsWith(':online')
+          ? [`${baseModel}:online`, baseModel]
+          : [baseModel];
+
+      for (const modelToTry of attempts) {
+        try {
+          const result = await this.requestJson(modelToTry, params);
+          if (baseModel !== this.activeTextModel) {
+            console.warn(
+              `[openrouter] Auto-switched active text model from ${this.activeTextModel} to ${baseModel}`
+            );
+            this.activeTextModel = baseModel;
+          }
+          return result;
+        } catch (err) {
+          lastError = err;
+          if (modelToTry.endsWith(':online')) {
+            console.warn(
+              `[openrouter] Web search model (${modelToTry}) failed, retrying base model:`,
+              err instanceof Error ? err.message : String(err)
+            );
+            continue;
+          }
+          if (!isModelUnavailableError(err)) {
+            throw err;
+          }
+          console.warn(
+            `[openrouter] Text model ${modelToTry} unavailable/deprecated, trying fallback…`
+          );
+        }
       }
     }
 
-    return this.requestJson(this.textModel, params);
+    // Last-resort self-healing: query live OpenRouter catalog
+    const discovered = await discoverLatestOpenRouterModel('text');
+    if (discovered && !candidates.includes(discovered)) {
+      console.warn(`[openrouter] Live-discovered fallback text model: ${discovered}`);
+      const result = await this.requestJson(discovered, params);
+      this.activeTextModel = discovered;
+      return result;
+    }
+
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('All OpenRouter text models failed');
   }
 
-  async generateImage(
-    prompt: string,
-    aspectRatio: ImageAspectRatio = '4:5'
+  private async requestImage(
+    model: string,
+    enrichedPrompt: string,
+    aspectRatio: ImageAspectRatio
   ): Promise<Buffer> {
-    const enrichedPrompt = `${prompt}\nAspect ratio: ${aspectRatio}. Strictly no text, no letters, no words, no numbers, no logos, no watermarks.`;
-
     const res = await fetch(this.baseUrl, {
       method: 'POST',
       headers: this.headers,
       body: JSON.stringify({
-        model: this.imageModel,
+        model,
         modalities: ['image', 'text'],
         image_config: { aspect_ratio: aspectRatio },
         messages: [{ role: 'user', content: enrichedPrompt }],
@@ -289,8 +396,53 @@ export class OpenRouterProvider implements AIProvider {
     }
 
     throw new Error(
-      `OpenRouter image model (${this.imageModel}) did not return image data`
+      `OpenRouter image model (${model}) did not return image data`
     );
+  }
+
+  async generateImage(
+    prompt: string,
+    aspectRatio: ImageAspectRatio = '4:5'
+  ): Promise<Buffer> {
+    const enrichedPrompt = `${prompt}\nAspect ratio: ${aspectRatio}. Strictly no text, no letters, no words, no numbers, no logos, no watermarks.`;
+    const candidates = Array.from(
+      new Set<string>([this.activeImageModel, ...IMAGE_MODEL_FALLBACKS])
+    );
+
+    let lastError: unknown;
+    for (const model of candidates) {
+      try {
+        const buffer = await this.requestImage(model, enrichedPrompt, aspectRatio);
+        if (model !== this.activeImageModel) {
+          console.warn(
+            `[openrouter] Auto-switched active image model from ${this.activeImageModel} to ${model}`
+          );
+          this.activeImageModel = model;
+        }
+        return buffer;
+      } catch (err) {
+        lastError = err;
+        if (!isModelUnavailableError(err)) {
+          throw err;
+        }
+        console.warn(
+          `[openrouter] Image model ${model} unavailable/deprecated, trying fallback…`
+        );
+      }
+    }
+
+    // Last-resort self-healing: query live OpenRouter catalog
+    const discovered = await discoverLatestOpenRouterModel('image');
+    if (discovered && !candidates.includes(discovered)) {
+      console.warn(`[openrouter] Live-discovered fallback image model: ${discovered}`);
+      const buffer = await this.requestImage(discovered, enrichedPrompt, aspectRatio);
+      this.activeImageModel = discovered;
+      return buffer;
+    }
+
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('All OpenRouter image models failed');
   }
 }
 
