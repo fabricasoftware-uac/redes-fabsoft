@@ -53,8 +53,9 @@ interface EdgeMetadataPacket {
   Metadata?: EdgeMetadataEvent[];
 }
 
-export const DEFAULT_EDGE_TTS_RATE = '+14%';
+export const DEFAULT_EDGE_TTS_RATE = '+18%';
 export const DEFAULT_EDGE_TTS_PITCH = '+2Hz';
+export const DEFAULT_ELEVENLABS_SPEED = 1.18;
 
 export function sanitizeXmlText(text: string): string {
   return text
@@ -236,9 +237,10 @@ async function synthesizeWithElevenLabs(
       text: narration.trim(),
       model_id: config.modelId,
       voice_settings: {
-        stability: 0.42,
+        stability: 0.35,
         similarity_boost: 0.8,
-        style: 0.45,
+        style: 0.55,
+        speed: DEFAULT_ELEVENLABS_SPEED,
         use_speaker_boost: true,
       },
     }),

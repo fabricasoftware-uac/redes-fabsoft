@@ -126,9 +126,10 @@ describe('synthesizeSpeechWithTimings (ElevenLabs + Edge TTS fallback)', () => {
     expect(parsedBody.text).toBe('Hola FabSoft');
     expect(parsedBody.model_id).toBe('eleven_multilingual_v2');
     expect(parsedBody.voice_settings).toEqual({
-      stability: 0.42,
+      stability: 0.35,
       similarity_boost: 0.8,
-      style: 0.45,
+      style: 0.55,
+      speed: 1.18,
       use_speaker_boost: true,
     });
 
