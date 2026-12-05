@@ -67,8 +67,17 @@ export const envSchema = z.object({
   RECORDING_CRON_ENABLED: booleanEnv(true),
   RECORDING_CRON_SCHEDULE: z.string().min(1).default('0 9 * * 1,4'),
 
-  // Reels Engine (Remotion + Edge TTS)
+  // Reels Engine (Remotion + ElevenLabs / Edge TTS)
   REEL_TTS_VOICE: z.string().min(1).default('es-CO-GonzaloNeural'),
+  ELEVENLABS_API_KEY: optionalNonEmptyString,
+  ELEVENLABS_VOICE_ID: z.preprocess(
+    emptyToUndefined,
+    z.string().min(1).default('pNInz6obpgDQGcFmaJgB')
+  ),
+  ELEVENLABS_MODEL_ID: z.preprocess(
+    emptyToUndefined,
+    z.string().min(1).default('eleven_multilingual_v2')
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;

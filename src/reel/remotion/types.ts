@@ -5,6 +5,7 @@ export const REEL_COMPOSITION_ID = 'FabSoftReel';
 export const REEL_WIDTH = 1080;
 export const REEL_HEIGHT = 1920;
 export const REEL_FPS = 30;
+export const REEL_HOOK_SECONDS = 2.8;
 export const REEL_OUTRO_SECONDS = 2.5;
 
 export type ReelCompositionProps = {
@@ -15,6 +16,9 @@ export type ReelCompositionProps = {
   ctaText: string;
   wordTimings: WordTiming[];
   audioDataUri: string | null;
+  bgAudioDataUri?: string | null;
+  whooshDataUri?: string | null;
+  popDataUri?: string | null;
   durationInFrames: number;
   fps: number;
 };
@@ -26,31 +30,37 @@ export const DEFAULT_REEL_PROPS: ReelCompositionProps = {
   scenes: [
     {
       step: '01',
-      badge: 'TRIGGER',
-      title: 'Cliente escribe a las 2 AM',
-      subtitle: 'Pregunta por precios y disponibilidad desde Instagram.',
-      metric: '< 1s',
+      badge: 'WHATSAPP EN VIVO',
+      title: 'SpartanBot responde al instante',
+      subtitle: 'Cotiza y agenda automáticamente sin sonar robótico.',
+      metric: '0.4s',
+      visualType: 'chat_mockup',
+      chatMessage: 'Hola! Tienen cupo para hoy a las 6pm? Cuánto cuesta?',
     },
     {
       step: '02',
-      badge: 'IA + MEMORIA',
-      title: 'SpartanBot analiza contexto',
-      subtitle: 'Consulta catálogo y agenda real sin respuestas robóticas.',
+      badge: 'IMPACTO REAL',
+      title: 'Atención sin pausas ni turnos',
+      subtitle: 'Responde a las 2 AM igual de bien que a las 10 AM.',
       metric: '24/7',
+      visualType: 'big_metric',
     },
     {
       step: '03',
-      badge: 'ACCION',
-      title: 'Reserva y pago automático',
-      subtitle: 'Confirma cita en calendario y envía resumen al cliente.',
+      badge: 'NOTIFICACIÓN',
+      title: 'Cita agendada en automático',
+      subtitle: 'Calendario sincronizado y recordatorio listo para el cliente.',
       metric: '+3x',
+      visualType: 'alert_popup',
+      chatMessage: 'Nueva reserva confirmada · Cliente agendado hoy 6:00 PM',
     },
     {
       step: '04',
       badge: 'RESULTADO',
-      title: 'Equipo enfocado en cerrar',
-      subtitle: 'Cero leads fríos al amanecer, todo en tu panel.',
+      title: 'Tu equipo solo entra a cerrar',
+      subtitle: 'Cero leads fríos al amanecer, todo organizado en tu panel.',
       metric: '100%',
+      visualType: 'flow_zoom',
     },
   ],
   ctaText: 'Comenta FLUJO y te mostramos la arquitectura',
@@ -64,6 +74,9 @@ export const DEFAULT_REEL_PROPS: ReelCompositionProps = {
     { word: 'vendiendo.', startMs: 2500, endMs: 3100 },
   ],
   audioDataUri: null,
-  durationInFrames: 180,
+  bgAudioDataUri: null,
+  whooshDataUri: null,
+  popDataUri: null,
+  durationInFrames: 240,
   fps: REEL_FPS,
 };

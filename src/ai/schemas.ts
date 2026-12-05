@@ -149,12 +149,23 @@ export const reelThemeSchema = z.enum([
 
 export type ReelTheme = z.infer<typeof reelThemeSchema>;
 
+export const reelSceneVisualTypeSchema = z.enum([
+  'chat_mockup',
+  'big_metric',
+  'flow_zoom',
+  'alert_popup',
+]);
+
+export type ReelSceneVisualType = z.infer<typeof reelSceneVisualTypeSchema>;
+
 export const reelSceneSchema = z.object({
   step: trimmedMax(1, 6),
   badge: trimmedMax(2, 28),
   title: trimmedMax(3, 56),
   subtitle: trimmedMax(5, 110),
   metric: trimmedMax(1, 24).optional(),
+  visualType: reelSceneVisualTypeSchema.default('flow_zoom'),
+  chatMessage: trimmedMax(3, 120).optional(),
 });
 
 export type ReelScene = z.infer<typeof reelSceneSchema>;
