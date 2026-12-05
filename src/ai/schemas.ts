@@ -170,14 +170,14 @@ export const reelScriptSchema = z.object({
   narration: z
     .string()
     .trim()
-    .min(120)
-    .max(1100)
+    .min(300)
+    .max(1600)
     .refine(
       (val) => {
         const count = val.split(/\s+/).filter(Boolean).length;
-        return count >= 35 && count <= 140;
+        return count >= 75 && count <= 180;
       },
-      { message: 'narration must be between 35 and 140 words (target 60-105 words)' }
+      { message: 'narration must be between 75 and 180 words (target 95-135 words for 32-45s Reel)' }
     ),
   scenes: z.array(reelSceneSchema).min(4).max(5),
   ctaText: trimmedMax(4, 70),

@@ -428,7 +428,7 @@ describe('reelScriptSchema', () => {
     topTitle: 'Tu WhatsApp vendiendo 24/7 con IA',
     highlightWord: 'IA',
     narration:
-      '¿Sabías que la mayoría de clientes se enfrían cuando nadie les responde en cinco minutos? Mientras tu equipo duerme, un flujo conectado con inteligencia artificial recibe el mensaje, entiende qué producto busca el cliente, consulta tu disponibilidad real y agenda la cita automáticamente sin respuestas robóticas. Al amanecer solo entras a tu panel y cierras ventas listas. Comenta FLUJO si quieres ver cómo diseñamos esta arquitectura en FabSoft.',
+      '¿Sabías que la mayoría de clientes se enfrían cuando nadie les responde en cinco minutos? Mientras tu equipo descansa, un flujo conectado con inteligencia artificial recibe el mensaje en WhatsApp, entiende exactamente qué servicio o producto busca la persona, consulta tu disponibilidad real en calendario y agenda la cita automáticamente sin respuestas robóticas ni errores humanos. Además guarda el historial del cliente, envía recordatorios antes de la cita y deja un resumen listo cada mañana. Así no pierdes ni un solo prospecto por demoras. Comenta FLUJO si quieres ver cómo diseñamos esta arquitectura en FabSoft.',
     scenes: [
       {
         step: '01',
