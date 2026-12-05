@@ -53,9 +53,9 @@ interface EdgeMetadataPacket {
   Metadata?: EdgeMetadataEvent[];
 }
 
-export const DEFAULT_EDGE_TTS_RATE = '+18%';
+export const DEFAULT_EDGE_TTS_RATE = '+9%';
 export const DEFAULT_EDGE_TTS_PITCH = '+2Hz';
-export const DEFAULT_ELEVENLABS_SPEED = 1.18;
+export const DEFAULT_ELEVENLABS_SPEED = 1.09;
 
 export function sanitizeXmlText(text: string): string {
   return text

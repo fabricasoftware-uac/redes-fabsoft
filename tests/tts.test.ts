@@ -129,7 +129,7 @@ describe('synthesizeSpeechWithTimings (ElevenLabs + Edge TTS fallback)', () => {
       stability: 0.35,
       similarity_boost: 0.8,
       style: 0.55,
-      speed: 1.18,
+      speed: 1.09,
       use_speaker_boost: true,
     });
 
