@@ -14,6 +14,8 @@
     "migrate": "tsx src/db/migrate.ts",
     "check": "tsx src/scripts/checkConnections.ts",
     "preview:local": "tsx src/scripts/testPreview.ts",
+    "bundle:remotion": "npx remotion bundle src/reel/remotion/index.ts --out-dir=dist/remotion-bundle",
+    "preview:reel": "tsx src/scripts/testReelPreview.ts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -22,11 +24,18 @@
     "@fontsource/inter": "^5.2.5",
     "@fontsource/space-grotesk": "^5.2.5",
     "@google/genai": "^1.0.0",
+    "@remotion/bundler": "^4.0.548",
+    "@remotion/cli": "^4.0.548",
+    "@remotion/renderer": "^4.0.548",
     "@resvg/resvg-js": "^2.6.2",
     "dotenv": "^16.4.7",
     "fastify": "^5.2.1",
+    "msedge-tts": "^2.1.1",
     "node-cron": "^3.0.3",
     "pg": "^8.14.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
     "satori": "^0.12.2",
     "sharp": "^0.33.5",
     "zod": "^3.24.2"
@@ -35,6 +44,8 @@
     "@types/node": "^22.13.10",
     "@types/node-cron": "^3.0.11",
     "@types/pg": "^8.11.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.0.8"

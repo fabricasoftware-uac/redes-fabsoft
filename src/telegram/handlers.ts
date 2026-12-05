@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { generateAndSendRecordingIdea } from '../ai/recordingAgent.js';
-import type { RecordingMode } from '../ai/schemas.js';
+import type { RecordingMode, ReelTheme } from '../ai/schemas.js';
 import {
   buildTrendsKeyboard,
   formatTrendsMessage,
@@ -31,6 +31,12 @@ import {
   regeneratePostImage,
   sendPostPreviewToTelegram,
 } from '../pipeline/generatePost.js';
+import {
+  buildReelApprovalKeyboard,
+  generateAndSendReel,
+  regenerateReel,
+  sendReelPreviewToTelegram,
+} from '../pipeline/generateReel.js';
 import { InstagramPublisher } from '../publishers/instagramPublisher.js';
 import { escapeHtml, getTelegramClient } from './telegramClient.js';
 
@@ -110,6 +116,7 @@ async function handleCommand(
       '• <code>/idea &lt;tema&gt;</code> — Genera una propuesta completa sobre un tema específico.',
       '• <code>/idea</code> — Genera una propuesta autónoma (anti-repetición).',
       '• <code>/carrusel [tema]</code> — Genera un carrusel editorial de 5 slides (Portada + 3 puntos + Cierre).',
+      '• <code>/reel [dark|light] [tema]</code> — Genera un Reel animado 9:16 con voz neural y subtítulos karaoke.',
       '• <code>/corregir &lt;instrucción&gt;</code> — Corrige con IA la última propuesta pendiente (ej. fechas, titular, enfoque).',
       '• <code>/tendencias [enfoque]</code> — Sugiere 4 ideas frescas en tendencia con botones para generar.',
       '• <code>/grabar [oficina|virtual]</code> — Recomienda un guion 5 Actos (40–55s) para grabar Reel/TikTok.',
@@ -258,6 +265,40 @@ async function handleCommand(
     } catch (err) {
       console.error('[telegram] /carrusel failed:', err);
       await notifyError(chatId, '/carrusel', err);
+    }
+    return;
+  }
+
+  if (command === 'reel') {
+    let preferredTheme: ReelTheme | null = null;
+    let topicText = arg;
+
+    const themePrefixMatch = arg.match(/^(dark|light)(?:\s+([\s\S]*))?$/i);
+    if (themePrefixMatch) {
+      const modeToken = themePrefixMatch[1]?.toLowerCase();
+      preferredTheme =
+        modeToken === 'light' ? 'reel_light_workflow' : 'reel_dark_pipeline';
+      topicText = (themePrefixMatch[2] ?? '').trim();
+    }
+
+    const topic = topicText.length > 0 ? topicText : null;
+    const styleSuffix = preferredTheme
+      ? ` (<code>${preferredTheme}</code>)`
+      : '';
+
+    await telegram.sendMessage({
+      chatId,
+      text: topic
+        ? `🎬 Renderizando Reel 9:16${styleSuffix} sobre: <b>${escapeHtml(topic)}</b>…\n<i>(Guion IA + Voz Edge TTS + Remotion H.264, toma ~30–60s)</i>`
+        : `🎬 Renderizando Reel 9:16 autónomo${styleSuffix} para FabSoft…\n<i>(Guion IA + Voz Edge TTS + Remotion H.264, toma ~30–60s)</i>`,
+      parseMode: 'HTML',
+    });
+
+    try {
+      await generateAndSendReel(topic, { preferredTheme, chatId });
+    } catch (err) {
+      console.error('[telegram] /reel failed:', err);
+      await notifyError(chatId, '/reel', err);
     }
     return;
   }
@@ -440,9 +481,11 @@ async function handleCallbackQuery(
       );
       if (messageId !== undefined) {
         const restoredKeyboard =
-          claimed.mediaUrls.length > 1
-            ? buildCarouselApprovalKeyboard(postId)
-            : buildApprovalKeyboard(postId);
+          claimed.mediaType === 'reel'
+            ? buildReelApprovalKeyboard(postId)
+            : claimed.mediaUrls.length > 1
+              ? buildCarouselApprovalKeyboard(postId)
+              : buildApprovalKeyboard(postId);
         await telegram
           .editMessageReplyMarkup({
             chatId,
@@ -463,10 +506,10 @@ async function handleCallbackQuery(
       return;
     }
 
-    const imageUrl = claimed.mediaUrls[0];
-    if (!imageUrl) {
+    const mediaUrl = claimed.mediaUrls[0];
+    if (!mediaUrl) {
       await markPostFailed(postId, 'Missing media URL');
-      await notifyError(chatId, 'Publicación Instagram', new Error('Post sin URL de imagen'));
+      await notifyError(chatId, 'Publicación Instagram', new Error('Post sin URL de media'));
       return;
     }
 
@@ -474,9 +517,11 @@ async function handleCallbackQuery(
       const publisher = new InstagramPublisher();
       const fullCaption = buildInstagramCaption(claimed);
       const result =
-        claimed.mediaUrls.length > 1
-          ? await publisher.publishCarousel(claimed.mediaUrls, fullCaption)
-          : await publisher.publishSingleImage(imageUrl, fullCaption);
+        claimed.mediaType === 'reel'
+          ? await publisher.publishReel(mediaUrl, fullCaption)
+          : claimed.mediaUrls.length > 1
+            ? await publisher.publishCarousel(claimed.mediaUrls, fullCaption)
+            : await publisher.publishSingleImage(mediaUrl, fullCaption);
 
       await markPostPublished(postId, result.externalPostId, result.externalPostUrl);
 
@@ -619,6 +664,40 @@ async function handleCallbackQuery(
     return;
   }
 
+  if (action === 'regen_reel') {
+    const post = await getPostById(postId);
+    if (!post || post.status !== 'pending_approval') {
+      await telegram.answerCallbackQuery({
+        callbackQueryId: callback.id,
+        text: 'Esta propuesta ya no está pendiente de aprobación.',
+        showAlert: true,
+      });
+      return;
+    }
+
+    await telegram.answerCallbackQuery({
+      callbackQueryId: callback.id,
+      text: 'Regenerando Reel…',
+    });
+
+    if (messageId !== undefined) {
+      await telegram.editMessageReplyMarkup({ chatId, messageId }).catch(() => {});
+    }
+
+    await telegram.sendMessage({
+      chatId,
+      text: '🎬 Regenerando guion, voz neural y video 9:16…',
+    });
+
+    try {
+      await regenerateReel(postId, chatId);
+    } catch (err) {
+      console.error('[telegram] regen_reel failed:', err);
+      await notifyError(chatId, 'Regenerar Reel', err);
+    }
+    return;
+  }
+
   if (action === 'regen_img') {
     const post = await getPostById(postId);
     if (!post || post.status !== 'pending_approval') {
@@ -713,7 +792,11 @@ export async function processTelegramUpdate(rawUpdate: unknown): Promise<void> {
           caption: text,
         });
         if (updated) {
-          await sendPostPreviewToTelegram(updated);
+          if (updated.mediaType === 'reel') {
+            await sendReelPreviewToTelegram(updated, msg.chat.id);
+          } else {
+            await sendPostPreviewToTelegram(updated);
+          }
         }
       } catch (err) {
         console.error('[telegram] Failed to save edited copy:', err);

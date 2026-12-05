@@ -141,3 +141,58 @@ export const carouselOutputSchema = z.object({
 });
 
 export type CarouselOutput = z.infer<typeof carouselOutputSchema>;
+
+export const reelThemeSchema = z.enum([
+  'reel_dark_pipeline',
+  'reel_light_workflow',
+]);
+
+export type ReelTheme = z.infer<typeof reelThemeSchema>;
+
+export const reelSceneSchema = z.object({
+  step: trimmedMax(1, 6),
+  badge: trimmedMax(2, 28),
+  title: trimmedMax(3, 56),
+  subtitle: trimmedMax(5, 110),
+  metric: trimmedMax(1, 24).optional(),
+});
+
+export type ReelScene = z.infer<typeof reelSceneSchema>;
+
+export const reelScriptSchema = z.object({
+  topic: trimmedMax(3, 200),
+  pillar: pillarSchema,
+  audience: audienceSchema,
+  toneMode: toneModeSchema,
+  theme: reelThemeSchema,
+  topTitle: trimmedMax(5, 60),
+  highlightWord: trimmedMax(2, 32).nullable().default(null),
+  narration: z
+    .string()
+    .trim()
+    .min(120)
+    .max(1100)
+    .refine(
+      (val) => {
+        const count = val.split(/\s+/).filter(Boolean).length;
+        return count >= 35 && count <= 140;
+      },
+      { message: 'narration must be between 35 and 140 words (target 60-105 words)' }
+    ),
+  scenes: z.array(reelSceneSchema).min(4).max(5),
+  ctaText: trimmedMax(4, 70),
+  caption: trimmedMax(20, 2100),
+  hashtags: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(2)
+        .max(40)
+        .transform((tag) => (tag.startsWith('#') ? tag : `#${tag.replace(/\s+/g, '')}`))
+    )
+    .min(5)
+    .max(8),
+});
+
+export type ReelScriptOutput = z.infer<typeof reelScriptSchema>;

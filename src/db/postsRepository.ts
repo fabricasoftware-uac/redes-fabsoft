@@ -10,9 +10,12 @@ export type PostStatus =
   | 'discarded'
   | 'failed';
 
+export type MediaType = 'image' | 'carousel' | 'reel';
+
 export interface SocialPost {
   id: string;
   platform: string;
+  mediaType: MediaType;
   pillar: PillarKey;
   audience: AudienceKey;
   toneMode: ToneModeKey;
@@ -41,6 +44,7 @@ export interface SocialPost {
 interface SocialPostRow {
   id: string;
   platform: string;
+  media_type?: MediaType | null;
   pillar: PillarKey;
   audience: AudienceKey;
   tone_mode: ToneModeKey;
@@ -70,6 +74,7 @@ function mapRow(row: SocialPostRow): SocialPost {
   return {
     id: row.id,
     platform: row.platform,
+    mediaType: row.media_type ?? 'image',
     pillar: row.pillar,
     audience: row.audience,
     toneMode: row.tone_mode,
@@ -100,6 +105,7 @@ function mapRow(row: SocialPostRow): SocialPost {
 
 export interface CreatePostInput {
   platform?: string;
+  mediaType?: MediaType;
   pillar: PillarKey;
   audience: AudienceKey;
   toneMode: ToneModeKey;
@@ -118,21 +124,25 @@ export interface CreatePostInput {
 }
 
 export async function createPost(input: CreatePostInput): Promise<SocialPost> {
+  const mediaType: MediaType =
+    input.mediaType ?? ((input.mediaUrls?.length ?? 0) > 1 ? 'carousel' : 'image');
+
   const res = await query<SocialPostRow>(
     `INSERT INTO social_posts (
-      platform, pillar, audience, tone_mode, template,
+      platform, media_type, pillar, audience, tone_mode, template,
       topic, headline, subheadline, highlight_phrase,
       caption, hashtags, visual_concept, image_prompt,
       media_urls, workflow_steps, status
     ) VALUES (
-      $1, $2, $3, $4, $5,
-      $6, $7, $8, $9,
-      $10, $11, $12, $13,
-      $14::jsonb, $15::jsonb, $16
+      $1, $2, $3, $4, $5, $6,
+      $7, $8, $9, $10,
+      $11, $12, $13, $14,
+      $15::jsonb, $16::jsonb, $17
     )
     RETURNING *`,
     [
       input.platform ?? 'instagram',
+      mediaType,
       input.pillar,
       input.audience,
       input.toneMode,

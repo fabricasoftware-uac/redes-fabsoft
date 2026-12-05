@@ -256,4 +256,63 @@ describe('InstagramPublisher (Meta Graph API)', () => {
       )
     ).rejects.toThrow(/requires between 2 and 10 images/);
   });
+
+  it('publishes a Reel (media_type=REELS, video_url, share_to_feed=true -> poll -> media_publish -> permalink)', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      // Step 1: POST /{ig-user-id}/media
+      .mockResolvedValueOnce(jsonResponse({ id: 'reel_container_1' }))
+      // Step 2a: IN_PROGRESS
+      .mockResolvedValueOnce(jsonResponse({ status_code: 'IN_PROGRESS' }))
+      // Step 2b: FINISHED
+      .mockResolvedValueOnce(jsonResponse({ status_code: 'FINISHED' }))
+      // Step 3: POST /{ig-user-id}/media_publish
+      .mockResolvedValueOnce(jsonResponse({ id: 'ig_reel_888' }))
+      // Step 4: GET /{media-id}?fields=permalink
+      .mockResolvedValueOnce(
+        jsonResponse({ permalink: 'https://www.instagram.com/reel/FabSoftReel1/' })
+      );
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const publisher = new InstagramPublisher({
+      accessToken: 'test-token',
+      accountId: '17841400000000000',
+      apiVersion: 'v22.0',
+    });
+
+    const publishPromise = publisher.publishReel(
+      'https://media.fabsoft.app/reels/2026-12/demo.mp4',
+      'Caption del Reel #FabSoft'
+    );
+
+    await vi.advanceTimersByTimeAsync(2500);
+
+    const result = await publishPromise;
+
+    expect(result).toEqual({
+      externalPostId: 'ig_reel_888',
+      externalPostUrl: 'https://www.instagram.com/reel/FabSoftReel1/',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    const [step1Url, step1Init] = fetchMock.mock.calls[0]!;
+    expect(String(step1Url)).toBe(
+      'https://graph.facebook.com/v22.0/17841400000000000/media'
+    );
+    const body = new URLSearchParams(String(step1Init?.body));
+    expect(body.get('media_type')).toBe('REELS');
+    expect(body.get('video_url')).toBe(
+      'https://media.fabsoft.app/reels/2026-12/demo.mp4'
+    );
+    expect(body.get('share_to_feed')).toBe('true');
+    expect(body.get('caption')).toBe('Caption del Reel #FabSoft');
+
+    const [publishUrl, publishInit] = fetchMock.mock.calls[3]!;
+    expect(String(publishUrl)).toBe(
+      'https://graph.facebook.com/v22.0/17841400000000000/media_publish'
+    );
+    expect(String(publishInit?.body)).toContain('creation_id=reel_container_1');
+  });
 });

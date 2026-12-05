@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   editMessageReplyMarkup: vi.fn(),
   generateAndSendPost: vi.fn(),
   generateAndSendCarousel: vi.fn(),
+  generateAndSendReel: vi.fn(),
+  regenerateReel: vi.fn(),
+  sendReelPreviewToTelegram: vi.fn(),
   regeneratePostCopy: vi.fn(),
   regeneratePostImage: vi.fn(),
   sendPostPreviewToTelegram: vi.fn(),
@@ -27,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   updatePostCopy: vi.fn(),
   publishSingleImage: vi.fn(),
   publishCarousel: vi.fn(),
+  publishReel: vi.fn(),
   isInstagramConfigured: vi.fn(),
 }));
 
@@ -82,6 +86,13 @@ vi.mock('../src/pipeline/generatePost.js', () => ({
   ),
 }));
 
+vi.mock('../src/pipeline/generateReel.js', () => ({
+  generateAndSendReel: mocks.generateAndSendReel,
+  regenerateReel: mocks.regenerateReel,
+  sendReelPreviewToTelegram: mocks.sendReelPreviewToTelegram,
+  buildReelApprovalKeyboard: vi.fn(() => ({ inline_keyboard: [] })),
+}));
+
 vi.mock('../src/db/ideasRepository.js', () => ({
   markIdeaSuggestionSelected: mocks.markIdeaSuggestionSelected,
 }));
@@ -102,6 +113,7 @@ vi.mock('../src/publishers/instagramPublisher.js', () => ({
   InstagramPublisher: vi.fn().mockImplementation(() => ({
     publishSingleImage: mocks.publishSingleImage,
     publishCarousel: mocks.publishCarousel,
+    publishReel: mocks.publishReel,
   })),
 }));
 
@@ -111,6 +123,7 @@ function makeSamplePost(overrides: Partial<SocialPost> = {}): SocialPost {
   return {
     id: 'post-uuid-1',
     platform: 'instagram',
+    mediaType: 'image',
     pillar: 'educacion',
     audience: 'comunidad_dev',
     toneMode: 'educativo',
@@ -515,6 +528,7 @@ describe('Telegram webhook handlers — security, commands & idempotency', () =>
     const helpMsg = mocks.sendMessage.mock.calls[0]?.[0]?.text as string;
     expect(helpMsg).toContain('/idea');
     expect(helpMsg).toContain('/carrusel');
+    expect(helpMsg).toContain('/reel');
     expect(helpMsg).toContain('/tendencias');
     expect(helpMsg).toContain('/grabar');
     expect(helpMsg).toContain('/status');
@@ -595,6 +609,105 @@ describe('Telegram webhook handlers — security, commands & idempotency', () =>
       'carousel-uuid-1',
       'ig_carousel_999',
       'https://www.instagram.com/p/CAROUSEL1/'
+    );
+  });
+
+  it('handles /reel with autonomous mode, dark prefix, and light prefix', async () => {
+    mocks.generateAndSendReel.mockResolvedValue(
+      makeSamplePost({ mediaType: 'reel', template: 'reel_dark_pipeline' })
+    );
+
+    await processTelegramUpdate({
+      update_id: 3011,
+      message: {
+        message_id: 71,
+        from: { id: 55, username: 'founder' },
+        chat: { id: AUTHORIZED_GROUP_CHAT_ID, type: 'supergroup' },
+        text: '/reel',
+      },
+    });
+
+    await processTelegramUpdate({
+      update_id: 3012,
+      message: {
+        message_id: 72,
+        from: { id: 55, username: 'founder' },
+        chat: { id: AUTHORIZED_GROUP_CHAT_ID, type: 'supergroup' },
+        text: '/reel dark Cómo GTA 6 inspira optimización con IA',
+      },
+    });
+
+    await processTelegramUpdate({
+      update_id: 3013,
+      message: {
+        message_id: 73,
+        from: { id: 55, username: 'founder' },
+        chat: { id: AUTHORIZED_GROUP_CHAT_ID, type: 'supergroup' },
+        text: '/reel@fabsoft_social_bot light Flujo automático de ventas WhatsApp',
+      },
+    });
+
+    expect(mocks.generateAndSendReel).toHaveBeenNthCalledWith(1, null, {
+      preferredTheme: null,
+      chatId: AUTHORIZED_GROUP_CHAT_ID,
+    });
+    expect(mocks.generateAndSendReel).toHaveBeenNthCalledWith(
+      2,
+      'Cómo GTA 6 inspira optimización con IA',
+      {
+        preferredTheme: 'reel_dark_pipeline',
+        chatId: AUTHORIZED_GROUP_CHAT_ID,
+      }
+    );
+    expect(mocks.generateAndSendReel).toHaveBeenNthCalledWith(
+      3,
+      'Flujo automático de ventas WhatsApp',
+      {
+        preferredTheme: 'reel_light_workflow',
+        chatId: AUTHORIZED_GROUP_CHAT_ID,
+      }
+    );
+  });
+
+  it('publishes via publishReel when approving a reel post', async () => {
+    const reelUrl = 'https://media.fabsoft.app/reels/2026-12/demo.mp4';
+    mocks.claimPostForPublishing.mockResolvedValueOnce(
+      makeSamplePost({
+        id: 'reel-uuid-1',
+        mediaType: 'reel',
+        template: 'reel_dark_pipeline',
+        mediaUrls: [reelUrl],
+      })
+    );
+    mocks.publishReel.mockResolvedValueOnce({
+      externalPostId: 'ig_reel_321',
+      externalPostUrl: 'https://www.instagram.com/reel/FABREEL/',
+    });
+
+    await processTelegramUpdate({
+      update_id: 3014,
+      callback_query: {
+        id: 'cb-approve-reel',
+        from: { id: 55, username: 'founder' },
+        message: {
+          message_id: 74,
+          chat: { id: AUTHORIZED_GROUP_CHAT_ID, type: 'supergroup' },
+        },
+        data: 'approve:reel-uuid-1',
+      },
+    });
+
+    expect(mocks.publishReel).toHaveBeenCalledTimes(1);
+    expect(mocks.publishReel).toHaveBeenCalledWith(
+      reelUrl,
+      'Caption listo para publicar en Instagram.\n\n#FabSoft #TypeScript #CleanCode'
+    );
+    expect(mocks.publishSingleImage).not.toHaveBeenCalled();
+    expect(mocks.publishCarousel).not.toHaveBeenCalled();
+    expect(mocks.markPostPublished).toHaveBeenCalledWith(
+      'reel-uuid-1',
+      'ig_reel_321',
+      'https://www.instagram.com/reel/FABREEL/'
     );
   });
 });

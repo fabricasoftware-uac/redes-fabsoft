@@ -37,6 +37,7 @@ services:
       CRON_TIMEZONE: ${CRON_TIMEZONE:-America/Bogota}
       RECORDING_CRON_ENABLED: ${RECORDING_CRON_ENABLED:-true}
       RECORDING_CRON_SCHEDULE: ${RECORDING_CRON_SCHEDULE:-0 9 * * 1,4}
+      REEL_TTS_VOICE: ${REEL_TTS_VOICE:-es-CO-GonzaloNeural}
     healthcheck:
       test:
         [

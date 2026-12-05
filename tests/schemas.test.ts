@@ -4,6 +4,7 @@ import {
   carouselOutputSchema,
   copywriterOutputSchema,
   recordingIdeaOutputSchema,
+  reelScriptSchema,
   trendsOutputSchema,
 } from '../src/ai/schemas.js';
 
@@ -412,6 +413,121 @@ describe('carouselOutputSchema', () => {
       carouselOutputSchema.safeParse({
         ...validCarouselPayload,
         hashtags: Array.from({ length: 9 }, (_, i) => `#Tag${i}`),
+      }).success
+    ).toBe(false);
+  });
+});
+
+describe('reelScriptSchema', () => {
+  const validReelPayload = {
+    topic: 'Cómo SpartanBot automatiza ventas en WhatsApp 24/7',
+    pillar: 'productos' as const,
+    audience: 'b2b' as const,
+    toneMode: 'empresarial' as const,
+    theme: 'reel_dark_pipeline' as const,
+    topTitle: 'Tu WhatsApp vendiendo 24/7 con IA',
+    highlightWord: 'IA',
+    narration:
+      '¿Sabías que la mayoría de clientes se enfrían cuando nadie les responde en cinco minutos? Mientras tu equipo duerme, un flujo conectado con inteligencia artificial recibe el mensaje, entiende qué producto busca el cliente, consulta tu disponibilidad real y agenda la cita automáticamente sin respuestas robóticas. Al amanecer solo entras a tu panel y cierras ventas listas. Comenta FLUJO si quieres ver cómo diseñamos esta arquitectura en FabSoft.',
+    scenes: [
+      {
+        step: '01',
+        badge: 'TRIGGER',
+        title: 'Mensaje en WhatsApp',
+        subtitle: 'El cliente escribe fuera de horario pidiendo información.',
+        metric: '< 1s',
+      },
+      {
+        step: '02',
+        badge: 'IA + MEMORIA',
+        title: 'Agente analiza contexto',
+        subtitle: 'Consulta catálogo real y responde con tono natural.',
+        metric: '24/7',
+      },
+      {
+        step: '03',
+        badge: 'ACCION',
+        title: 'Agenda automatizada',
+        subtitle: 'Confirma horario en calendario y envía resumen.',
+        metric: '+3x',
+      },
+      {
+        step: '04',
+        badge: 'RESULTADO',
+        title: 'Leads listos para cerrar',
+        subtitle: 'Tu equipo ahorra horas y vende sin fricción.',
+        metric: '100%',
+      },
+    ],
+    ctaText: 'Comenta FLUJO para ver la arquitectura',
+    caption:
+      'Responder tarde cuesta ventas reales todos los días. Así conectamos WhatsApp, IA con contexto y calendario en un flujo que trabaja 24/7.',
+    hashtags: [
+      'FabSoft',
+      '#AutomatizacionIA',
+      'WhatsApp Business',
+      '#NegociosDigitales',
+      '#SoftwareEngineering',
+    ],
+  };
+
+  it('accepts valid reel_dark_pipeline and reel_light_workflow scripts and normalizes hashtags', () => {
+    const dark = reelScriptSchema.parse(validReelPayload);
+    expect(dark.theme).toBe('reel_dark_pipeline');
+    expect(dark.scenes).toHaveLength(4);
+    expect(dark.hashtags).toEqual([
+      '#FabSoft',
+      '#AutomatizacionIA',
+      '#WhatsAppBusiness',
+      '#NegociosDigitales',
+      '#SoftwareEngineering',
+    ]);
+
+    const { highlightWord: _omitted, ...withoutHighlight } = validReelPayload;
+    const light = reelScriptSchema.parse({
+      ...withoutHighlight,
+      theme: 'reel_light_workflow',
+      scenes: [
+        ...validReelPayload.scenes,
+        {
+          step: '05',
+          badge: 'CONTROL',
+          title: 'Panel en tiempo real',
+          subtitle: 'Métricas claras de conversión y soporte continuo.',
+        },
+      ],
+    });
+    expect(light.theme).toBe('reel_light_workflow');
+    expect(light.highlightWord).toBeNull();
+    expect(light.scenes).toHaveLength(5);
+  });
+
+  it('rejects invalid theme, short narration, wrong scene count or invalid hashtags', () => {
+    expect(
+      reelScriptSchema.safeParse({
+        ...validReelPayload,
+        theme: 'reel_neon_matrix',
+      }).success
+    ).toBe(false);
+
+    expect(
+      reelScriptSchema.safeParse({
+        ...validReelPayload,
+        narration: 'Muy corto para ser un Reel.',
+      }).success
+    ).toBe(false);
+
+    expect(
+      reelScriptSchema.safeParse({
+        ...validReelPayload,
+        scenes: validReelPayload.scenes.slice(0, 3),
+      }).success
+    ).toBe(false);
+
+    expect(
+      reelScriptSchema.safeParse({
+        ...validReelPayload,
+        hashtags: ['#Solo', '#Tres', '#Tags'],
       }).success
     ).toBe(false);
   });

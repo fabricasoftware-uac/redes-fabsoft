@@ -66,8 +66,10 @@ export class InstagramPublisher implements SocialPublisher {
     return data;
   }
 
-  private async waitForContainerFinished(containerId: string): Promise<void> {
-    const maxAttempts = 12;
+  private async waitForContainerFinished(
+    containerId: string,
+    maxAttempts = 12
+  ): Promise<void> {
     let delayMs = 2000;
     let isReady = false;
 
@@ -238,6 +240,36 @@ export class InstagramPublisher implements SocialPublisher {
 
     // Step 5: Publish parent container & fetch permalink
     return this.publishContainerAndFetchPermalink(parentContainer.id);
+  }
+
+  async publishReel(videoUrl: string, caption: string): Promise<PublishResult> {
+    // Step 1: Create REELS media container
+    const createParams = new URLSearchParams({
+      media_type: 'REELS',
+      video_url: videoUrl,
+      caption,
+      share_to_feed: 'true',
+      access_token: this.accessToken,
+    });
+
+    const container = await this.requestJson<CreateContainerResponse>(
+      `${this.baseUrl}/${this.accountId}/media`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: createParams.toString(),
+      }
+    );
+
+    if (!container.id) {
+      throw new Error('Meta Graph API did not return a Reel container ID');
+    }
+
+    // Step 2: Poll container status until FINISHED (up to 25 attempts for video processing)
+    await this.waitForContainerFinished(container.id, 25);
+
+    // Step 3 & 4: Publish container & fetch permalink
+    return this.publishContainerAndFetchPermalink(container.id);
   }
 
   async checkConnection(): Promise<{ ok: boolean; username?: string }> {

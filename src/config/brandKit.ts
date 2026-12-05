@@ -184,12 +184,14 @@ export const BRAND_KIT = {
 export type PillarKey = keyof typeof BRAND_KIT.pillars;
 export type AudienceKey = keyof typeof BRAND_KIT.audiences;
 export type ToneModeKey = keyof typeof BRAND_KIT.toneModes;
+export type ReelThemeKey = 'reel_dark_pipeline' | 'reel_light_workflow';
 export type TemplateKey =
   | 'dark_tech_hero'
   | 'editorial_light'
   | 'dev_tip_card'
   | 'pop_culture_3d'
-  | 'workflow_diagram';
+  | 'workflow_diagram'
+  | ReelThemeKey;
 
 export function buildCurrentDateContext(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

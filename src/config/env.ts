@@ -66,6 +66,9 @@ export const envSchema = z.object({
   CRON_TIMEZONE: z.string().min(1).default('America/Bogota'),
   RECORDING_CRON_ENABLED: booleanEnv(true),
   RECORDING_CRON_SCHEDULE: z.string().min(1).default('0 9 * * 1,4'),
+
+  // Reels Engine (Remotion + Edge TTS)
+  REEL_TTS_VOICE: z.string().min(1).default('es-CO-GonzaloNeural'),
 });
 
 export type Env = z.infer<typeof envSchema>;

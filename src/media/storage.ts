@@ -3,6 +3,7 @@ import { requireEnv } from '../config/env.js';
 
 export interface MediaStorage {
   uploadJpeg(key: string, buffer: Buffer): Promise<string>;
+  uploadVideo(key: string, buffer: Buffer): Promise<string>;
   checkConnection(): Promise<boolean>;
 }
 
@@ -48,6 +49,22 @@ export class R2Storage implements MediaStorage {
         Key: normalizedKey,
         Body: buffer,
         ContentType: 'image/jpeg',
+        CacheControl: 'public, max-age=31536000, immutable',
+      })
+    );
+
+    return `${this.publicUrl}/${normalizedKey}`;
+  }
+
+  async uploadVideo(key: string, buffer: Buffer): Promise<string> {
+    const normalizedKey = key.replace(/^\/+/, '');
+
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: normalizedKey,
+        Body: buffer,
+        ContentType: 'video/mp4',
         CacheControl: 'public, max-age=31536000, immutable',
       })
     );

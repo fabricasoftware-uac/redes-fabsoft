@@ -71,4 +71,33 @@ describe('R2Storage', () => {
     await expect(storage.checkConnection()).resolves.toBe(false);
     expect(sendSpy.mock.calls[0]?.[0]).toBeInstanceOf(HeadBucketCommand);
   });
+
+  it('uploads MP4 video with ContentType video/mp4 and clean HTTPS public URL', async () => {
+    const sendSpy = vi
+      .spyOn(S3Client.prototype, 'send')
+      .mockResolvedValueOnce({} as never);
+
+    const storage = new R2Storage({
+      accountId: 'acc-123',
+      accessKeyId: 'key-123',
+      secretAccessKey: 'secret-123',
+      bucketName: 'fabsoft-media',
+      publicUrl: 'https://media.fabsoft.app/',
+    });
+
+    const payload = Buffer.from('fake-mp4-bytes');
+    const url = await storage.uploadVideo('/reels/2026-12/demo.mp4', payload);
+
+    expect(url).toBe('https://media.fabsoft.app/reels/2026-12/demo.mp4');
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+    const command = sendSpy.mock.calls[0]?.[0];
+    expect(command).toBeInstanceOf(PutObjectCommand);
+    expect((command as PutObjectCommand).input).toEqual({
+      Bucket: 'fabsoft-media',
+      Key: 'reels/2026-12/demo.mp4',
+      Body: payload,
+      ContentType: 'video/mp4',
+      CacheControl: 'public, max-age=31536000, immutable',
+    });
+  });
 });

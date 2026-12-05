@@ -92,6 +92,23 @@ export class TelegramClient {
     });
   }
 
+  async sendVideo(params: {
+    chatId: string | number;
+    video: string;
+    caption?: string;
+    parseMode?: 'HTML' | 'MarkdownV2';
+    replyMarkup?: InlineKeyboardMarkup;
+  }): Promise<TelegramMessageResult> {
+    return this.call<TelegramMessageResult>('sendVideo', {
+      chat_id: params.chatId,
+      video: params.video,
+      supports_streaming: true,
+      ...(params.caption ? { caption: params.caption } : {}),
+      ...(params.parseMode ? { parse_mode: params.parseMode } : {}),
+      ...(params.replyMarkup ? { reply_markup: params.replyMarkup } : {}),
+    });
+  }
+
   async sendMediaGroup(
     chatId: string | number,
     photoUrls: string[]

@@ -209,6 +209,7 @@ export async function generateAndSendCarousel(
   // 5. Persist in PostgreSQL (media_urls JSONB array of 5 URLs)
   const post = await createPost({
     platform: 'instagram',
+    mediaType: 'carousel',
     pillar: carousel.pillar,
     audience: carousel.audience,
     toneMode: carousel.toneMode,
@@ -276,6 +277,7 @@ export async function generateAndSendPost(topic: string | null): Promise<SocialP
   // 7. Persist in PostgreSQL
   const post = await createPost({
     platform: 'instagram',
+    mediaType: 'image',
     pillar: copy.pillar,
     audience: copy.audience,
     toneMode: copy.toneMode,
