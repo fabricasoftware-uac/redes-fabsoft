@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { runArtDirectorAgent } from '../ai/artDirectorAgent.js';
 import { runCarouselAgent } from '../ai/carouselAgent.js';
 import { runCopywriterAgent } from '../ai/copywriterAgent.js';
-import { getAIProvider } from '../ai/provider.js';
-import { BRAND_KIT } from '../config/brandKit.js';
+import { getAIProvider, type ImageAspectRatio } from '../ai/provider.js';
+import { BRAND_KIT, type TemplateKey } from '../config/brandKit.js';
 import { requireEnv } from '../config/env.js';
 import {
   createPost,
@@ -88,6 +88,12 @@ export function formatTelegramPreviewCaption(post: SocialPost): {
     photoCaption: `${header}${truncatedBody}\n\n<i>(Caption completo en el siguiente mensaje)</i>`,
     overflowFullCaption: `<b>📝 Caption completo:</b>\n\n${fullBody}`,
   };
+}
+
+function getImageAspectRatio(template: TemplateKey): ImageAspectRatio {
+  if (template === 'dev_tip_card') return '16:9';
+  if (template === 'pop_culture_3d') return '1:1';
+  return '4:5';
 }
 
 function buildMediaKey(postId: string): string {
@@ -247,7 +253,7 @@ export async function generateAndSendPost(topic: string | null): Promise<SocialP
   // 4. Optional AI background image generation
   let aiBackgroundBuffer: Buffer | null = null;
   if (art.needsAiBackground && art.imagePrompt) {
-    const aspectRatio = copy.template === 'dev_tip_card' ? '16:9' : '4:5';
+    const aspectRatio = getImageAspectRatio(copy.template);
     aiBackgroundBuffer = await ai.generateImage(art.imagePrompt, aspectRatio);
   }
 
@@ -259,6 +265,7 @@ export async function generateAndSendPost(topic: string | null): Promise<SocialP
     subheadline: copy.subheadline,
     highlightPhrase: copy.highlightPhrase,
     accentLabel: art.accentLabel,
+    workflowSteps: copy.workflowSteps,
     aiBackgroundBuffer,
   });
 
@@ -282,6 +289,7 @@ export async function generateAndSendPost(topic: string | null): Promise<SocialP
     visualConcept: copy.visualConcept,
     imagePrompt: art.imagePrompt,
     mediaUrls: [publicImageUrl],
+    workflowSteps: copy.workflowSteps,
     status: 'pending_approval',
   });
 
@@ -353,10 +361,17 @@ export async function regeneratePostCopy(
 
   // Re-compose image with new typography (re-generating background if template needs it)
   let aiBackgroundBuffer: Buffer | null = null;
-  if (existing.template !== 'editorial_light' && existing.imagePrompt) {
-    const aspectRatio = existing.template === 'dev_tip_card' ? '16:9' : '4:5';
+  if (
+    existing.template !== 'editorial_light' &&
+    existing.template !== 'workflow_diagram' &&
+    existing.imagePrompt
+  ) {
+    const aspectRatio = getImageAspectRatio(existing.template);
     aiBackgroundBuffer = await ai.generateImage(existing.imagePrompt, aspectRatio);
   }
+
+  const nextWorkflowSteps =
+    copy.workflowSteps.length > 0 ? copy.workflowSteps : existing.workflowSteps;
 
   const jpegBuffer = await composePostImage({
     template: existing.template,
@@ -364,6 +379,7 @@ export async function regeneratePostCopy(
     headline: copy.headline,
     subheadline: copy.subheadline,
     highlightPhrase: copy.highlightPhrase,
+    workflowSteps: nextWorkflowSteps,
     aiBackgroundBuffer,
   });
 
@@ -376,6 +392,7 @@ export async function regeneratePostCopy(
     caption: copy.caption,
     hashtags: copy.hashtags,
     visualConcept: copy.visualConcept,
+    workflowSteps: nextWorkflowSteps,
   });
 
   const updated = await updatePostMedia(existing.id, {
@@ -408,7 +425,7 @@ export async function regeneratePostImage(postId: string): Promise<SocialPost> {
 
   let aiBackgroundBuffer: Buffer | null = null;
   if (art.needsAiBackground && art.imagePrompt) {
-    const aspectRatio = existing.template === 'dev_tip_card' ? '16:9' : '4:5';
+    const aspectRatio = getImageAspectRatio(existing.template);
     aiBackgroundBuffer = await ai.generateImage(art.imagePrompt, aspectRatio);
   }
 
@@ -419,6 +436,7 @@ export async function regeneratePostImage(postId: string): Promise<SocialPost> {
     subheadline: existing.subheadline,
     highlightPhrase: existing.highlightPhrase,
     accentLabel: art.accentLabel,
+    workflowSteps: existing.workflowSteps,
     aiBackgroundBuffer,
   });
 

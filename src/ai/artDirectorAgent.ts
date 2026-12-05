@@ -33,6 +33,13 @@ REGLAS POR PLANTILLA:
 3. "editorial_light":
    - needsAiBackground = false
    - imagePrompt = null (esta plantilla es puramente tipográfica sobre fondo #F5F7FA).
+4. "pop_culture_3d":
+   - needsAiBackground = true
+   - Genera un prompt en INGLÉS para una ilustración 3D amigable y ultra limpia estilo Pixar/clay sobre fondo blanco puro que represente la escena de cultura pop / viralidad / IA vs. humanos del concepto visual.
+   - SIEMPRE debe incluir estas directrices exactas: "isolated on pure solid white background #FFFFFF, clean 3D stylized clay/Pixar illustration, soft studio lighting, cobalt blue #0052FF and crisp white accents, centered composition, no text, no logos, no letters, no watermark".
+5. "workflow_diagram":
+   - needsAiBackground = false
+   - imagePrompt = null (esta plantilla renderiza un diagrama nativo paso a paso sobre fondo #F8FAFC sin costo de imagen IA).
 
 Devuelve EXCLUSIVAMENTE un JSON válido:
 {
@@ -45,13 +52,16 @@ export async function runArtDirectorAgent(
   provider: AIProvider,
   input: RunArtDirectorInput
 ): Promise<ArtDirectorOutput> {
-  // Deterministic cost-saving fast path for editorial_light
-  if (input.template === 'editorial_light') {
+  // Deterministic cost-saving fast path for editorial_light and workflow_diagram ($0 AI image cost)
+  if (input.template === 'editorial_light' || input.template === 'workflow_diagram') {
     const pillarInfo = BRAND_KIT.pillars[input.pillar];
     return {
       needsAiBackground: false,
       imagePrompt: null,
-      accentLabel: pillarInfo.label.toUpperCase(),
+      accentLabel:
+        input.template === 'workflow_diagram'
+          ? 'FLUJO AUTOMATIZADO'
+          : pillarInfo.label.toUpperCase(),
     };
   }
 

@@ -108,6 +108,84 @@ describe('composePostImage (Satori + Resvg + Sharp)', () => {
 
     await assertValidInstagramJpeg(bufferWithBg);
   }, 15_000);
+
+  it('renders pop_culture_3d with and without AI illustration as 1080x1350 sRGB JPEG < 8 MB', async () => {
+    const bufferWithoutIllustration = await composePostImage({
+      template: 'pop_culture_3d',
+      pillar: 'tendencias',
+      headline: 'CÓMO SEGUIR SIENDO HUMANO EN LA ERA DE LA IA',
+      highlightPhrase: 'IA',
+      subheadline: 'Tendencias virales aplicadas a ingeniería de software real.',
+    });
+
+    await assertValidInstagramJpeg(bufferWithoutIllustration);
+
+    const synthetic3d = await sharp({
+      create: {
+        width: 1024,
+        height: 1024,
+        channels: 3,
+        background: { r: 255, g: 255, b: 255 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const bufferWithIllustration = await composePostImage({
+      template: 'pop_culture_3d',
+      pillar: 'tendencias',
+      headline: 'LO QUE GTA 6 ENSEÑA SOBRE ARQUITECTURA',
+      subheadline: null,
+      aiBackgroundBuffer: synthetic3d,
+    });
+
+    await assertValidInstagramJpeg(bufferWithIllustration);
+  }, 15_000);
+
+  it('renders workflow_diagram with 3 and 4 workflow steps as 1080x1350 sRGB JPEG < 8 MB', async () => {
+    const buffer3Steps = await composePostImage({
+      template: 'workflow_diagram',
+      pillar: 'productos',
+      headline: 'Tu agente IA agendando citas 24/7',
+      highlightPhrase: 'agendando citas 24/7',
+      subheadline: 'Flujo completo de WhatsApp a calendario sin intervención manual.',
+      accentLabel: 'FLUJO AUTOMATIZADO',
+      workflowSteps: [
+        {
+          number: '01',
+          title: 'Mensaje en WhatsApp',
+          detail: 'El cliente escribe a cualquier hora y recibe atención instantánea.',
+        },
+        {
+          number: '02',
+          title: 'Agente IA con memoria',
+          detail: 'Califica la consulta y revisa disponibilidad real.',
+        },
+        {
+          number: '03',
+          title: 'Agenda confirmada',
+          detail: 'Bloquea el horario y notifica al equipo automáticamente.',
+        },
+      ],
+    });
+
+    await assertValidInstagramJpeg(buffer3Steps);
+
+    const buffer4Steps = await composePostImage({
+      template: 'workflow_diagram',
+      pillar: 'productos',
+      headline: 'Cómo SpartanBot convierte chats en ventas',
+      subheadline: '4 pasos automatizados de punta a punta.',
+      workflowSteps: [
+        { number: '01', title: 'Entrada WhatsApp', detail: 'Recepción inmediata 24/7 sin filas.' },
+        { number: '02', title: 'Clasificación IA', detail: 'Detecta intención y presupuesto.' },
+        { number: '03', title: 'Reserva directa', detail: 'Sincroniza agenda y envía confirmación.' },
+        { number: '04', title: 'Seguimiento CRM', detail: 'Registra métricas y alertas en el panel.' },
+      ],
+    });
+
+    await assertValidInstagramJpeg(buffer4Steps);
+  }, 15_000);
 });
 
 describe('composeCarouselSlides (5-slide 30X x FabSoft)', () => {

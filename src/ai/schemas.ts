@@ -17,7 +17,26 @@ export const templateSchema = z.enum([
   'dark_tech_hero',
   'editorial_light',
   'dev_tip_card',
+  'pop_culture_3d',
+  'workflow_diagram',
 ]);
+
+const trimmedMax = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min)
+    .transform((val) =>
+      val.length > max ? `${val.slice(0, max - 1).trimEnd()}…` : val
+    );
+
+export const workflowStepSchema = z.object({
+  number: trimmedMax(1, 6),
+  title: trimmedMax(3, 60),
+  detail: trimmedMax(5, 110),
+});
+
+export type WorkflowStep = z.infer<typeof workflowStepSchema>;
 
 export const copywriterOutputSchema = z.object({
   topic: z.string().min(3).max(200),
@@ -40,6 +59,7 @@ export const copywriterOutputSchema = z.object({
     .min(3)
     .max(12),
   visualConcept: z.string().min(10).max(400),
+  workflowSteps: z.array(workflowStepSchema).max(4).default([]),
 });
 
 export type CopywriterOutput = z.infer<typeof copywriterOutputSchema>;
@@ -51,15 +71,6 @@ export const artDirectorOutputSchema = z.object({
 });
 
 export type ArtDirectorOutput = z.infer<typeof artDirectorOutputSchema>;
-
-const trimmedMax = (min: number, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(min)
-    .transform((val) =>
-      val.length > max ? `${val.slice(0, max - 1).trimEnd()}…` : val
-    );
 
 export const trendIdeaItemSchema = z.object({
   title: trimmedMax(5, 160),

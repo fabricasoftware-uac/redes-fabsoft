@@ -124,6 +124,7 @@ function makeSamplePost(overrides: Partial<SocialPost> = {}): SocialPost {
     visualConcept: 'Tarjeta minimalista',
     imagePrompt: null,
     mediaUrls: ['https://cdn.fabsoft.tech/posts/post-uuid-1.jpg'],
+    workflowSteps: [],
     status: 'publishing',
     telegramMessageId: 42,
     awaitingEditFromUser: null,

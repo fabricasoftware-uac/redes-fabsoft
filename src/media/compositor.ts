@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import satori, { type Font } from 'satori';
 import sharp from 'sharp';
-import type { CarouselOutput, CarouselSlide } from '../ai/schemas.js';
+import type { CarouselOutput, CarouselSlide, WorkflowStep } from '../ai/schemas.js';
 import { BRAND_KIT, type PillarKey, type TemplateKey } from '../config/brandKit.js';
 
 const require = createRequire(import.meta.url);
@@ -120,6 +120,7 @@ export interface ComposePostImageInput {
   subheadline: string | null;
   highlightPhrase?: string | null;
   accentLabel?: string;
+  workflowSteps?: WorkflowStep[];
   aiBackgroundBuffer?: Buffer | null;
 }
 
@@ -971,6 +972,774 @@ function buildDevTipCardTree(
   );
 }
 
+function checkIconSvg(color = '#0052FF', size = 20): SatoriNode {
+  return {
+    type: 'svg',
+    props: {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      children: {
+        type: 'path',
+        props: {
+          d: 'M5 13l4 4L19 7',
+          stroke: color,
+          strokeWidth: 3,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+      },
+    },
+  };
+}
+
+function buildPopCulture3dTree(
+  input: ComposePostImageInput,
+  logoNegroProfileUri: string,
+  illustrationUri: string | null
+): SatoriNode {
+  const { palette } = BRAND_KIT;
+  const headlineSize =
+    input.headline.length > 52 ? 56 : input.headline.length > 36 ? 64 : 74;
+
+  // Use explicit highlightPhrase or fall back to the last key word of headline
+  let { before, highlight, after } = splitByHighlight(
+    input.headline,
+    input.highlightPhrase
+  );
+
+  if (!highlight) {
+    const trimmed = input.headline.trim();
+    const lastSpaceIdx = trimmed.lastIndexOf(' ');
+    if (lastSpaceIdx > 0) {
+      before = trimmed.slice(0, lastSpaceIdx);
+      highlight = trimmed.slice(lastSpaceIdx + 1);
+      after = '';
+    } else {
+      before = '';
+      highlight = trimmed;
+      after = '';
+    }
+  }
+
+  const headlineChildren: SatoriNode[] = [];
+  if (before.trim().length > 0) {
+    headlineChildren.push(
+      el('span', { display: 'flex', color: palette.deepSpaceBlue }, before.trim())
+    );
+  }
+  if (highlight) {
+    headlineChildren.push(
+      el(
+        'span',
+        {
+          display: 'flex',
+          backgroundColor: palette.propulsionBlue,
+          color: palette.pureWhite,
+          padding: '4px 24px 8px 24px',
+          borderRadius: 16,
+        },
+        highlight
+      )
+    );
+  }
+  if (after.trim().length > 0) {
+    headlineChildren.push(
+      el('span', { display: 'flex', color: palette.deepSpaceBlue }, after.trim())
+    );
+  }
+
+  const visualBlock = illustrationUri
+    ? el(
+        'div',
+        {
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: 820,
+          height: 640,
+          backgroundColor: palette.pureWhite,
+        },
+        imgEl(illustrationUri, 820, 640, { objectFit: 'contain' })
+      )
+    : el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 820,
+          height: 600,
+          borderRadius: 40,
+          backgroundColor: '#F8FAFC',
+          border: '2px solid #E2E8F0',
+          padding: '44px 48px',
+          gap: 32,
+        },
+        [
+          // Stylized 3D-inspired dual-node showcase (local preview fallback)
+          el(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 44,
+              width: '100%',
+            },
+            [
+              // Left stylized node: Human / Dev
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 240,
+                  height: 240,
+                  borderRadius: 36,
+                  backgroundColor: palette.pureWhite,
+                  border: '3px solid #E2E8F0',
+                  gap: 16,
+                },
+                [
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 96,
+                      height: 96,
+                      borderRadius: 999,
+                      backgroundColor: '#EFF6FF',
+                      border: `3px solid ${palette.propulsionBlue}`,
+                      color: palette.propulsionBlue,
+                      fontFamily: 'Space Grotesk',
+                      fontSize: 34,
+                      fontWeight: 700,
+                    },
+                    'DEV'
+                  ),
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      color: palette.deepSpaceBlue,
+                      fontFamily: 'Space Grotesk',
+                      fontSize: 22,
+                      fontWeight: 700,
+                    },
+                    'Ingeniería Real'
+                  ),
+                ]
+              ),
+              // Connector badge
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 72,
+                  height: 72,
+                  borderRadius: 999,
+                  backgroundColor: palette.propulsionBlue,
+                  color: palette.pureWhite,
+                  fontFamily: 'Space Grotesk',
+                  fontSize: 32,
+                  fontWeight: 700,
+                },
+                '+'
+              ),
+              // Right stylized node: AI Core
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 240,
+                  height: 240,
+                  borderRadius: 36,
+                  backgroundColor: palette.deepSpaceBlue,
+                  border: `3px solid ${palette.propulsionBlue}`,
+                  gap: 16,
+                },
+                [
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 96,
+                      height: 96,
+                      borderRadius: 999,
+                      backgroundColor: palette.propulsionBlue,
+                      color: palette.pureWhite,
+                      fontFamily: 'Space Grotesk',
+                      fontSize: 36,
+                      fontWeight: 700,
+                    },
+                    'IA'
+                  ),
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      color: palette.stellarWhite,
+                      fontFamily: 'Space Grotesk',
+                      fontSize: 22,
+                      fontWeight: 700,
+                    },
+                    'Agentes 24/7'
+                  ),
+                ]
+              ),
+            ]
+          ),
+          // Sleek floating platform base
+          el(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: 640,
+              padding: '22px 32px',
+              borderRadius: 24,
+              backgroundColor: palette.pureWhite,
+              border: '2px solid #CBD5E1',
+            },
+            [
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  color: palette.deepSpaceBlue,
+                  fontFamily: 'Space Grotesk',
+                  fontSize: 22,
+                  fontWeight: 700,
+                },
+                'Escena 3D generada por IA en producción'
+              ),
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  padding: '8px 18px',
+                  borderRadius: 999,
+                  backgroundColor: '#EFF6FF',
+                  color: palette.propulsionBlue,
+                  fontFamily: 'Inter',
+                  fontSize: 18,
+                  fontWeight: 700,
+                },
+                '1:1 3D CLAY'
+              ),
+            ]
+          ),
+        ]
+      );
+
+  return el(
+    'div',
+    {
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      backgroundColor: palette.pureWhite,
+      padding: '60px 68px 48px 68px',
+      fontFamily: 'Space Grotesk',
+    },
+    [
+      // Top-left profile header
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          width: '100%',
+          gap: 20,
+        },
+        [
+          el(
+            'div',
+            {
+              display: 'flex',
+              width: 78,
+              height: 78,
+              borderRadius: 999,
+              overflow: 'hidden',
+              border: '2px solid #E2E8F0',
+            },
+            imgEl(logoNegroProfileUri, 78, 78, { objectFit: 'cover' })
+          ),
+          el(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            },
+            [
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                },
+                [
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      color: palette.deepSpaceBlue,
+                      fontFamily: 'Space Grotesk',
+                      fontSize: 28,
+                      fontWeight: 700,
+                    },
+                    BRAND_KIT.handle
+                  ),
+                  el(
+                    'div',
+                    {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 24,
+                      height: 24,
+                      borderRadius: 999,
+                      backgroundColor: palette.propulsionBlue,
+                    },
+                    checkIconSvg('#FFFFFF', 14)
+                  ),
+                ]
+              ),
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  color: palette.darkSlate,
+                  fontFamily: 'Inter',
+                  fontSize: 20,
+                  fontWeight: 500,
+                },
+                BRAND_KIT.tagline
+              ),
+            ]
+          ),
+        ]
+      ),
+
+      // Centered ultra-bold headline with solid cobalt badge
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'center',
+          textAlign: 'center',
+          columnGap: 16,
+          rowGap: 14,
+          maxWidth: 920,
+          fontFamily: 'Space Grotesk',
+          fontSize: headlineSize,
+          fontWeight: 700,
+          lineHeight: 1.12,
+          letterSpacing: '-0.025em',
+        },
+        headlineChildren
+      ),
+
+      // Bottom-half centered 3D illustration
+      el(
+        'div',
+        {
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: '100%',
+        },
+        visualBlock
+      ),
+
+      // Minimalist subtle footer
+      el(
+        'div',
+        {
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: '100%',
+        },
+        el(
+          'div',
+          {
+            display: 'flex',
+            color: palette.mutedSlate,
+            fontFamily: 'Inter',
+            fontSize: 20,
+            fontWeight: 600,
+            letterSpacing: '0.06em',
+          },
+          BRAND_KIT.website
+        )
+      ),
+    ]
+  );
+}
+
+const DEFAULT_WORKFLOW_STEPS: WorkflowStep[] = [
+  {
+    number: '01',
+    title: 'Mensaje entrante en WhatsApp',
+    detail: 'El cliente escribe a cualquier hora y la IA responde en segundos.',
+  },
+  {
+    number: '02',
+    title: 'Calificación y memoria con IA',
+    detail: 'Entiende intención, historial y resuelve dudas frecuentes sin intervención.',
+  },
+  {
+    number: '03',
+    title: 'Agenda y confirmación automática',
+    detail: 'Reserva la cita en el calendario y notifica al equipo en tiempo real.',
+  },
+];
+
+function buildWorkflowDiagramTree(
+  input: ComposePostImageInput,
+  logoAzulUri: string
+): SatoriNode {
+  const { palette } = BRAND_KIT;
+  const pillarInfo = BRAND_KIT.pillars[input.pillar];
+  const label = (input.accentLabel ?? 'FLUJO AUTOMATIZADO').toUpperCase();
+  const steps =
+    input.workflowSteps && input.workflowSteps.length > 0
+      ? input.workflowSteps.slice(0, 4)
+      : DEFAULT_WORKFLOW_STEPS;
+  const isCompact = steps.length >= 4;
+  const headlineSize =
+    input.headline.length > 52 ? 48 : input.headline.length > 36 ? 54 : 60;
+
+  const { before, highlight, after } = splitByHighlight(
+    input.headline,
+    input.highlightPhrase
+  );
+
+  const headlineNode = highlight
+    ? el(
+        'div',
+        {
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'center',
+          textAlign: 'center',
+          columnGap: 12,
+          rowGap: 6,
+          fontFamily: 'Space Grotesk',
+          fontSize: headlineSize,
+          fontWeight: 700,
+          lineHeight: 1.12,
+          letterSpacing: '-0.025em',
+          maxWidth: 920,
+        },
+        [
+          ...(before.trim().length > 0
+            ? [el('span', { display: 'flex', color: palette.deepSpaceBlue }, before.trim())]
+            : []),
+          el('span', { display: 'flex', color: palette.propulsionBlue }, highlight),
+          ...(after.trim().length > 0
+            ? [el('span', { display: 'flex', color: palette.deepSpaceBlue }, after.trim())]
+            : []),
+        ]
+      )
+    : el(
+        'div',
+        {
+          display: 'flex',
+          justifyContent: 'center',
+          textAlign: 'center',
+          color: palette.deepSpaceBlue,
+          fontFamily: 'Space Grotesk',
+          fontSize: headlineSize,
+          fontWeight: 700,
+          lineHeight: 1.12,
+          letterSpacing: '-0.025em',
+          maxWidth: 920,
+        },
+        input.headline
+      );
+
+  const stepNodes: SatoriNode[] = [];
+  steps.forEach((step, index) => {
+    if (index > 0) {
+      stepNodes.push(
+        el('div', {
+          display: 'flex',
+          width: 4,
+          height: isCompact ? 16 : 26,
+          backgroundColor: palette.orbitCyan,
+        })
+      );
+    }
+
+    stepNodes.push(
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          width: '100%',
+          backgroundColor: palette.pureWhite,
+          border: '2px solid #E2E8F0',
+          borderRadius: 22,
+          padding: isCompact ? '20px 28px' : '26px 30px',
+          gap: 22,
+        },
+        [
+          // Numbered cobalt circle
+          el(
+            'div',
+            {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: isCompact ? 54 : 60,
+              height: isCompact ? 54 : 60,
+              borderRadius: 999,
+              backgroundColor: palette.propulsionBlue,
+              color: palette.pureWhite,
+              fontFamily: 'Space Grotesk',
+              fontSize: isCompact ? 22 : 24,
+              fontWeight: 700,
+              flexShrink: 0,
+            },
+            step.number
+          ),
+          // Step title + short detail
+          el(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'column',
+              flex: 1,
+              gap: 6,
+            },
+            [
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  color: palette.deepSpaceBlue,
+                  fontFamily: 'Space Grotesk',
+                  fontSize: isCompact ? 25 : 27,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                },
+                step.title
+              ),
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  color: palette.darkSlate,
+                  fontFamily: 'Inter',
+                  fontSize: isCompact ? 19 : 21,
+                  fontWeight: 400,
+                  lineHeight: 1.35,
+                },
+                step.detail
+              ),
+            ]
+          ),
+          // Right blue check badge
+          el(
+            'div',
+            {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 42,
+              height: 42,
+              borderRadius: 999,
+              backgroundColor: '#EFF6FF',
+              border: '2px solid #BFDBFE',
+              flexShrink: 0,
+            },
+            checkIconSvg(palette.propulsionBlue, 20)
+          ),
+        ]
+      )
+    );
+  });
+
+  return el(
+    'div',
+    {
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      backgroundColor: '#F8FAFC',
+      padding: '62px 72px 56px 72px',
+      fontFamily: 'Space Grotesk',
+    },
+    [
+      // Editorial top header
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          paddingBottom: 22,
+          borderBottom: '2px solid #E2E8F0',
+        },
+        [
+          imgEl(logoAzulUri, 190, 48, { objectFit: 'contain' }),
+          el(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+            },
+            [
+              el('div', {
+                display: 'flex',
+                width: 9,
+                height: 9,
+                borderRadius: 999,
+                backgroundColor: palette.propulsionBlue,
+              }),
+              el(
+                'div',
+                {
+                  display: 'flex',
+                  color: palette.darkSlate,
+                  fontFamily: 'Inter',
+                  fontSize: 18,
+                  fontWeight: 600,
+                  letterSpacing: '0.14em',
+                },
+                `${pillarInfo.code} / ${label}`
+              ),
+            ]
+          ),
+        ]
+      ),
+
+      // Centered headline + short subheadline
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 16,
+          width: '100%',
+        },
+        [
+          headlineNode,
+          ...(input.subheadline
+            ? [
+                el(
+                  'div',
+                  {
+                    display: 'flex',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    color: palette.darkSlate,
+                    fontFamily: 'Inter',
+                    fontSize: 25,
+                    fontWeight: 400,
+                    lineHeight: 1.4,
+                    maxWidth: 820,
+                  },
+                  input.subheadline
+                ),
+              ]
+            : []),
+        ]
+      ),
+
+      // Vertically connected step cards
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          width: '100%',
+        },
+        stepNodes
+      ),
+
+      // Clean footer
+      el(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          paddingTop: 24,
+          borderTop: '2px solid #E2E8F0',
+        },
+        [
+          el(
+            'div',
+            {
+              display: 'flex',
+              color: palette.propulsionBlue,
+              fontFamily: 'Space Grotesk',
+              fontSize: 24,
+              fontWeight: 700,
+            },
+            BRAND_KIT.website
+          ),
+          el(
+            'div',
+            {
+              display: 'flex',
+              color: palette.deepSpaceBlue,
+              fontFamily: 'Inter',
+              fontSize: 22,
+              fontWeight: 600,
+            },
+            BRAND_KIT.handle
+          ),
+        ]
+      ),
+    ]
+  );
+}
+
 async function renderSatoriToPng(tree: SatoriNode, fonts: Font[]): Promise<Buffer> {
   // Cast required because Satori's ReactNode type expects ReactElement
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], {
@@ -1021,6 +1790,7 @@ export async function composePostImage(
   const [fonts, logos] = await Promise.all([loadFonts(), loadLogos()]);
 
   let compositeBuffer: Buffer;
+  let flattenBackground = '#040B1A';
 
   if (input.template === 'dark_tech_hero') {
     const hasBg = Boolean(input.aiBackgroundBuffer);
@@ -1042,10 +1812,34 @@ export async function composePostImage(
       compositeBuffer = overlayPng;
     }
   } else if (input.template === 'editorial_light') {
+    flattenBackground = '#F5F7FA';
     const tree = buildEditorialLightTree(input, logos.azul);
+    compositeBuffer = await renderSatoriToPng(tree, fonts);
+  } else if (input.template === 'pop_culture_3d') {
+    flattenBackground = '#FFFFFF';
+    let illustrationUri: string | null = null;
+    if (input.aiBackgroundBuffer) {
+      const normalizedIllustration = await sharp(input.aiBackgroundBuffer)
+        .resize(820, 640, {
+          fit: 'contain',
+          background: { r: 255, g: 255, b: 255, alpha: 1 },
+        })
+        .flatten({ background: '#FFFFFF' })
+        .toColorspace('srgb')
+        .jpeg({ quality: 92 })
+        .toBuffer();
+      illustrationUri = `data:image/jpeg;base64,${normalizedIllustration.toString('base64')}`;
+    }
+
+    const tree = buildPopCulture3dTree(input, logos.negroProfile, illustrationUri);
+    compositeBuffer = await renderSatoriToPng(tree, fonts);
+  } else if (input.template === 'workflow_diagram') {
+    flattenBackground = '#F8FAFC';
+    const tree = buildWorkflowDiagramTree(input, logos.azul);
     compositeBuffer = await renderSatoriToPng(tree, fonts);
   } else {
     // dev_tip_card
+    flattenBackground = '#FFFFFF';
     let cardImageUri: string | null = null;
     if (input.aiBackgroundBuffer) {
       const resizedCard = await sharp(input.aiBackgroundBuffer)
@@ -1060,7 +1854,7 @@ export async function composePostImage(
     compositeBuffer = await renderSatoriToPng(tree, fonts);
   }
 
-  return exportInstagramJpeg(compositeBuffer);
+  return exportInstagramJpeg(compositeBuffer, flattenBackground);
 }
 
 function buildCarouselCoverTree(

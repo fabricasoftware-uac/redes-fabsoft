@@ -43,6 +43,57 @@ describe('copywriterOutputSchema', () => {
     });
 
     expect(parsed.highlightPhrase).toBe('Desacopla tu dominio');
+    expect(parsed.workflowSteps).toEqual([]);
+  });
+
+  it('accepts pop_culture_3d and workflow_diagram templates with valid workflowSteps', () => {
+    const popParsed = copywriterOutputSchema.parse({
+      ...validCopywriterPayload,
+      template: 'pop_culture_3d',
+      pillar: 'tendencias',
+      headline: 'Lo que GTA 6 enseña sobre optimización e IA',
+      highlightPhrase: 'IA',
+    });
+    expect(popParsed.template).toBe('pop_culture_3d');
+    expect(popParsed.workflowSteps).toEqual([]);
+
+    const workflowParsed = copywriterOutputSchema.parse({
+      ...validCopywriterPayload,
+      template: 'workflow_diagram',
+      pillar: 'productos',
+      workflowSteps: [
+        { number: '01', title: 'Mensaje en WhatsApp', detail: 'Recepción automática 24/7.' },
+        { number: '02', title: 'IA con memoria', detail: 'Clasifica y responde en segundos.' },
+        { number: '03', title: 'Agenda confirmada', detail: 'Reserva en calendario y notifica.' },
+      ],
+    });
+    expect(workflowParsed.template).toBe('workflow_diagram');
+    expect(workflowParsed.workflowSteps).toHaveLength(3);
+    expect(workflowParsed.workflowSteps[0]?.number).toBe('01');
+  });
+
+  it('rejects more than 4 workflowSteps or invalid step fields', () => {
+    expect(
+      copywriterOutputSchema.safeParse({
+        ...validCopywriterPayload,
+        template: 'workflow_diagram',
+        workflowSteps: [
+          { number: '01', title: 'Paso 1', detail: 'Detalle válido del paso 1' },
+          { number: '02', title: 'Paso 2', detail: 'Detalle válido del paso 2' },
+          { number: '03', title: 'Paso 3', detail: 'Detalle válido del paso 3' },
+          { number: '04', title: 'Paso 4', detail: 'Detalle válido del paso 4' },
+          { number: '05', title: 'Paso 5', detail: 'Detalle extra no permitido' },
+        ],
+      }).success
+    ).toBe(false);
+
+    expect(
+      copywriterOutputSchema.safeParse({
+        ...validCopywriterPayload,
+        template: 'workflow_diagram',
+        workflowSteps: [{ number: '01', title: 'Ok', detail: 'Crt' }],
+      }).success
+    ).toBe(false);
   });
 
   it('rejects invalid enum values for pillar, audience, toneMode or template', () => {

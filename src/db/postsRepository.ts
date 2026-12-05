@@ -1,3 +1,4 @@
+import type { WorkflowStep } from '../ai/schemas.js';
 import type { AudienceKey, PillarKey, TemplateKey, ToneModeKey } from '../config/brandKit.js';
 import { query } from './pool.js';
 
@@ -25,6 +26,7 @@ export interface SocialPost {
   visualConcept: string | null;
   imagePrompt: string | null;
   mediaUrls: string[];
+  workflowSteps: WorkflowStep[];
   status: PostStatus;
   telegramMessageId: number | null;
   awaitingEditFromUser: number | null;
@@ -52,6 +54,7 @@ interface SocialPostRow {
   visual_concept: string | null;
   image_prompt: string | null;
   media_urls: string[];
+  workflow_steps: WorkflowStep[] | null;
   status: PostStatus;
   telegram_message_id: string | number | null;
   awaiting_edit_from_user: string | number | null;
@@ -80,6 +83,7 @@ function mapRow(row: SocialPostRow): SocialPost {
     visualConcept: row.visual_concept,
     imagePrompt: row.image_prompt,
     mediaUrls: Array.isArray(row.media_urls) ? row.media_urls : [],
+    workflowSteps: Array.isArray(row.workflow_steps) ? row.workflow_steps : [],
     status: row.status,
     telegramMessageId:
       row.telegram_message_id !== null ? Number(row.telegram_message_id) : null,
@@ -109,6 +113,7 @@ export interface CreatePostInput {
   visualConcept?: string | null;
   imagePrompt?: string | null;
   mediaUrls?: string[];
+  workflowSteps?: WorkflowStep[];
   status?: PostStatus;
 }
 
@@ -118,12 +123,12 @@ export async function createPost(input: CreatePostInput): Promise<SocialPost> {
       platform, pillar, audience, tone_mode, template,
       topic, headline, subheadline, highlight_phrase,
       caption, hashtags, visual_concept, image_prompt,
-      media_urls, status
+      media_urls, workflow_steps, status
     ) VALUES (
       $1, $2, $3, $4, $5,
       $6, $7, $8, $9,
       $10, $11, $12, $13,
-      $14::jsonb, $15
+      $14::jsonb, $15::jsonb, $16
     )
     RETURNING *`,
     [
@@ -141,6 +146,7 @@ export async function createPost(input: CreatePostInput): Promise<SocialPost> {
       input.visualConcept ?? null,
       input.imagePrompt ?? null,
       JSON.stringify(input.mediaUrls ?? []),
+      JSON.stringify(input.workflowSteps ?? []),
       input.status ?? 'pending_approval',
     ]
   );
@@ -203,6 +209,7 @@ export interface UpdatePostCopyInput {
   caption: string;
   hashtags?: string[];
   visualConcept?: string | null;
+  workflowSteps?: WorkflowStep[];
 }
 
 export async function updatePostCopy(
@@ -217,6 +224,7 @@ export async function updatePostCopy(
          caption = $7,
          hashtags = COALESCE($8, hashtags),
          visual_concept = CASE WHEN $9::boolean THEN $10 ELSE visual_concept END,
+         workflow_steps = CASE WHEN $11::boolean THEN $12::jsonb ELSE workflow_steps END,
          awaiting_edit_from_user = NULL,
          status = CASE WHEN status = 'failed' THEN 'pending_approval' ELSE status END
      WHERE id = $1
@@ -232,6 +240,8 @@ export async function updatePostCopy(
       input.hashtags ?? null,
       input.visualConcept !== undefined,
       input.visualConcept ?? null,
+      input.workflowSteps !== undefined,
+      JSON.stringify(input.workflowSteps ?? []),
     ]
   );
   return res.rows[0] ? mapRow(res.rows[0]) : null;

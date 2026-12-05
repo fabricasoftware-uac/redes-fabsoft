@@ -51,12 +51,60 @@ const SAMPLES: Array<{ filename: string; input: ComposePostImageInput }> = [
       aiBackgroundBuffer: null,
     },
   },
+  {
+    filename: 'pop_culture_3d.jpg',
+    input: {
+      template: 'pop_culture_3d',
+      pillar: 'tendencias',
+      headline: 'LO QUE GTA 6 ENSEÑA SOBRE ARQUITECTURA E IA',
+      subheadline:
+        'Mundial abierto sin pantallas de carga, NPCs con IA y optimización extrema aplicada a software real.',
+      highlightPhrase: 'IA',
+      accentLabel: 'CULTURA POP · IA',
+      aiBackgroundBuffer: null,
+    },
+  },
+  {
+    filename: 'workflow_diagram.jpg',
+    input: {
+      template: 'workflow_diagram',
+      pillar: 'productos',
+      headline: 'Tu recepcionista IA agendando citas 24/7',
+      subheadline:
+        'Así funciona un flujo real en WhatsApp: memoria, respuesta inmediata y agenda sin perder clientes.',
+      highlightPhrase: 'agendando citas 24/7',
+      accentLabel: 'FLUJO AUTOMATIZADO',
+      workflowSteps: [
+        {
+          number: '01',
+          title: 'Cliente escribe por WhatsApp',
+          detail: 'Pregunta precios, horarios o disponibilidad a cualquier hora del día.',
+        },
+        {
+          number: '02',
+          title: 'Agente IA responde con memoria',
+          detail: 'Reconoce el contexto del paciente y resuelve dudas en menos de 3 segundos.',
+        },
+        {
+          number: '03',
+          title: 'Consulta y reserva en calendario',
+          detail: 'Verifica cupos libres en tiempo real y agenda la cita sin cruces.',
+        },
+        {
+          number: '04',
+          title: 'Confirmación y recordatorio automático',
+          detail: 'Envía confirmación al cliente y actualiza el panel del equipo.',
+        },
+      ],
+      aiBackgroundBuffer: null,
+    },
+  },
 ];
 
 async function main(): Promise<void> {
   await mkdir(OUTPUT_DIR, { recursive: true });
 
-  console.log(`\nGenerating 3 local Instagram 4:5 (1080x1350) previews in ${OUTPUT_DIR}...\n`);
+  console.log(`\nGenerating ${SAMPLES.length} local Instagram 4:5 (1080x1350) previews in ${OUTPUT_DIR}...\n`);
 
   for (const sample of SAMPLES) {
     const buffer = await composePostImage(sample.input);
@@ -87,7 +135,7 @@ async function main(): Promise<void> {
     );
   }
 
-  console.log('\nAll 3 previews generated and verified successfully!\n');
+  console.log(`\nAll ${SAMPLES.length} previews generated and verified successfully!\n`);
 }
 
 main().catch((err) => {
