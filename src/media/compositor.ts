@@ -67,16 +67,20 @@ async function loadFonts(): Promise<Font[]> {
 
   const sgDir = path.dirname(require.resolve('@fontsource/space-grotesk/package.json'));
   const interDir = path.dirname(require.resolve('@fontsource/inter/package.json'));
+  const fredokaDir = path.dirname(require.resolve('@fontsource/fredoka/package.json'));
 
-  const [sg400, sg500, sg700, inter400, inter500, inter600, inter700] = await Promise.all([
-    readFile(path.join(sgDir, 'files/space-grotesk-latin-400-normal.woff')),
-    readFile(path.join(sgDir, 'files/space-grotesk-latin-500-normal.woff')),
-    readFile(path.join(sgDir, 'files/space-grotesk-latin-700-normal.woff')),
-    readFile(path.join(interDir, 'files/inter-latin-400-normal.woff')),
-    readFile(path.join(interDir, 'files/inter-latin-500-normal.woff')),
-    readFile(path.join(interDir, 'files/inter-latin-600-normal.woff')),
-    readFile(path.join(interDir, 'files/inter-latin-700-normal.woff')),
-  ]);
+  const [sg400, sg500, sg700, inter400, inter500, inter600, inter700, fredoka600, fredoka700] =
+    await Promise.all([
+      readFile(path.join(sgDir, 'files/space-grotesk-latin-400-normal.woff')),
+      readFile(path.join(sgDir, 'files/space-grotesk-latin-500-normal.woff')),
+      readFile(path.join(sgDir, 'files/space-grotesk-latin-700-normal.woff')),
+      readFile(path.join(interDir, 'files/inter-latin-400-normal.woff')),
+      readFile(path.join(interDir, 'files/inter-latin-500-normal.woff')),
+      readFile(path.join(interDir, 'files/inter-latin-600-normal.woff')),
+      readFile(path.join(interDir, 'files/inter-latin-700-normal.woff')),
+      readFile(path.join(fredokaDir, 'files/fredoka-latin-600-normal.woff')),
+      readFile(path.join(fredokaDir, 'files/fredoka-latin-700-normal.woff')),
+    ]);
 
   cachedFonts = [
     { name: 'Space Grotesk', data: sg400, weight: 400, style: 'normal' },
@@ -86,6 +90,8 @@ async function loadFonts(): Promise<Font[]> {
     { name: 'Inter', data: inter500, weight: 500, style: 'normal' },
     { name: 'Inter', data: inter600, weight: 600, style: 'normal' },
     { name: 'Inter', data: inter700, weight: 700, style: 'normal' },
+    { name: 'Fredoka', data: fredoka600, weight: 600, style: 'normal' },
+    { name: 'Fredoka', data: fredoka700, weight: 700, style: 'normal' },
   ];
 
   return cachedFonts;
@@ -1001,7 +1007,7 @@ function buildPopCulture3dTree(
 ): SatoriNode {
   const { palette } = BRAND_KIT;
   const headlineSize =
-    input.headline.length > 52 ? 56 : input.headline.length > 36 ? 64 : 74;
+    input.headline.length > 48 ? 74 : input.headline.length > 32 ? 84 : 94;
 
   // Use explicit highlightPhrase or fall back to the last key word of headline
   let { before, highlight, after } = splitByHighlight(
@@ -1023,10 +1029,11 @@ function buildPopCulture3dTree(
     }
   }
 
+  // Split words individually so the highlight badge flows inline naturally
   const headlineChildren: SatoriNode[] = [];
-  if (before.trim().length > 0) {
+  for (const word of before.trim().split(/\s+/).filter(Boolean)) {
     headlineChildren.push(
-      el('span', { display: 'flex', color: palette.deepSpaceBlue }, before.trim())
+      el('span', { display: 'flex', color: palette.deepSpaceBlue }, word)
     );
   }
   if (highlight) {
@@ -1037,16 +1044,16 @@ function buildPopCulture3dTree(
           display: 'flex',
           backgroundColor: palette.propulsionBlue,
           color: palette.pureWhite,
-          padding: '4px 24px 8px 24px',
-          borderRadius: 16,
+          padding: '2px 26px 8px 26px',
+          borderRadius: 22,
         },
-        highlight
+        highlight.trim()
       )
     );
   }
-  if (after.trim().length > 0) {
+  for (const word of after.trim().split(/\s+/).filter(Boolean)) {
     headlineChildren.push(
-      el('span', { display: 'flex', color: palette.deepSpaceBlue }, after.trim())
+      el('span', { display: 'flex', color: palette.deepSpaceBlue }, word)
     );
   }
 
@@ -1057,11 +1064,11 @@ function buildPopCulture3dTree(
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          width: 820,
-          height: 640,
+          width: 880,
+          height: 660,
           backgroundColor: palette.pureWhite,
         },
-        imgEl(illustrationUri, 820, 640, { objectFit: 'contain' })
+        imgEl(illustrationUri, 880, 660, { objectFit: 'contain' })
       )
     : el(
         'div',
@@ -1070,181 +1077,46 @@ function buildPopCulture3dTree(
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          width: 820,
-          height: 600,
-          borderRadius: 40,
-          backgroundColor: '#F8FAFC',
-          border: '2px solid #E2E8F0',
-          padding: '44px 48px',
-          gap: 32,
+          width: 860,
+          height: 560,
+          gap: 28,
         },
         [
-          // Stylized 3D-inspired dual-node showcase (local preview fallback)
+          ...(input.subheadline
+            ? [
+                el(
+                  'div',
+                  {
+                    display: 'flex',
+                    textAlign: 'center',
+                    justifyContent: 'center',
+                    color: palette.darkSlate,
+                    fontFamily: 'Inter',
+                    fontSize: 32,
+                    fontWeight: 500,
+                    lineHeight: 1.4,
+                    maxWidth: 760,
+                  },
+                  input.subheadline
+                ),
+              ]
+            : []),
           el(
             'div',
             {
               display: 'flex',
-              flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 44,
-              width: '100%',
+              width: 120,
+              height: 120,
+              borderRadius: 36,
+              backgroundColor: '#EFF6FF',
+              color: palette.propulsionBlue,
+              fontFamily: 'Fredoka',
+              fontSize: 54,
+              fontWeight: 700,
             },
-            [
-              // Left stylized node: Human / Dev
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 240,
-                  height: 240,
-                  borderRadius: 36,
-                  backgroundColor: palette.pureWhite,
-                  border: '3px solid #E2E8F0',
-                  gap: 16,
-                },
-                [
-                  el(
-                    'div',
-                    {
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 96,
-                      height: 96,
-                      borderRadius: 999,
-                      backgroundColor: '#EFF6FF',
-                      border: `3px solid ${palette.propulsionBlue}`,
-                      color: palette.propulsionBlue,
-                      fontFamily: 'Space Grotesk',
-                      fontSize: 34,
-                      fontWeight: 700,
-                    },
-                    'DEV'
-                  ),
-                  el(
-                    'div',
-                    {
-                      display: 'flex',
-                      color: palette.deepSpaceBlue,
-                      fontFamily: 'Space Grotesk',
-                      fontSize: 22,
-                      fontWeight: 700,
-                    },
-                    'Ingeniería Real'
-                  ),
-                ]
-              ),
-              // Connector badge
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 72,
-                  height: 72,
-                  borderRadius: 999,
-                  backgroundColor: palette.propulsionBlue,
-                  color: palette.pureWhite,
-                  fontFamily: 'Space Grotesk',
-                  fontSize: 32,
-                  fontWeight: 700,
-                },
-                '+'
-              ),
-              // Right stylized node: AI Core
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 240,
-                  height: 240,
-                  borderRadius: 36,
-                  backgroundColor: palette.deepSpaceBlue,
-                  border: `3px solid ${palette.propulsionBlue}`,
-                  gap: 16,
-                },
-                [
-                  el(
-                    'div',
-                    {
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 96,
-                      height: 96,
-                      borderRadius: 999,
-                      backgroundColor: palette.propulsionBlue,
-                      color: palette.pureWhite,
-                      fontFamily: 'Space Grotesk',
-                      fontSize: 36,
-                      fontWeight: 700,
-                    },
-                    'IA'
-                  ),
-                  el(
-                    'div',
-                    {
-                      display: 'flex',
-                      color: palette.stellarWhite,
-                      fontFamily: 'Space Grotesk',
-                      fontSize: 22,
-                      fontWeight: 700,
-                    },
-                    'Agentes 24/7'
-                  ),
-                ]
-              ),
-            ]
-          ),
-          // Sleek floating platform base
-          el(
-            'div',
-            {
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: 640,
-              padding: '22px 32px',
-              borderRadius: 24,
-              backgroundColor: palette.pureWhite,
-              border: '2px solid #CBD5E1',
-            },
-            [
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  color: palette.deepSpaceBlue,
-                  fontFamily: 'Space Grotesk',
-                  fontSize: 22,
-                  fontWeight: 700,
-                },
-                'Escena 3D generada por IA en producción'
-              ),
-              el(
-                'div',
-                {
-                  display: 'flex',
-                  padding: '8px 18px',
-                  borderRadius: 999,
-                  backgroundColor: '#EFF6FF',
-                  color: palette.propulsionBlue,
-                  fontFamily: 'Inter',
-                  fontSize: 18,
-                  fontWeight: 700,
-                },
-                '1:1 3D CLAY'
-              ),
-            ]
+            'F'
           ),
         ]
       );
@@ -1346,7 +1218,7 @@ function buildPopCulture3dTree(
         ]
       ),
 
-      // Centered ultra-bold headline with solid cobalt badge
+      // Centered ultra-bold rounded headline with inline cobalt badge
       el(
         'div',
         {
@@ -1355,14 +1227,14 @@ function buildPopCulture3dTree(
           justifyContent: 'center',
           alignItems: 'center',
           textAlign: 'center',
-          columnGap: 16,
-          rowGap: 14,
-          maxWidth: 920,
-          fontFamily: 'Space Grotesk',
+          columnGap: 18,
+          rowGap: 12,
+          maxWidth: 940,
+          fontFamily: 'Fredoka',
           fontSize: headlineSize,
           fontWeight: 700,
-          lineHeight: 1.12,
-          letterSpacing: '-0.025em',
+          lineHeight: 1.06,
+          letterSpacing: '-0.015em',
         },
         headlineChildren
       ),
