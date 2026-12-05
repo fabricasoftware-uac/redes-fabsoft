@@ -158,14 +158,25 @@ export const reelSceneVisualTypeSchema = z.enum([
 
 export type ReelSceneVisualType = z.infer<typeof reelSceneVisualTypeSchema>;
 
+const optionalTrimmedMax = (min: number, max: number) =>
+  z.preprocess((val) => {
+    if (val === null || val === undefined) return undefined;
+    if (typeof val === 'string') {
+      const t = val.trim();
+      if (t.length < min) return undefined;
+      return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+    }
+    return val;
+  }, z.string().optional());
+
 export const reelSceneSchema = z.object({
   step: trimmedMax(1, 6),
   badge: trimmedMax(2, 28),
   title: trimmedMax(3, 56),
   subtitle: trimmedMax(5, 110),
-  metric: trimmedMax(1, 24).optional(),
+  metric: optionalTrimmedMax(1, 24),
   visualType: reelSceneVisualTypeSchema.default('flow_zoom'),
-  chatMessage: trimmedMax(3, 120).optional(),
+  chatMessage: optionalTrimmedMax(3, 120),
 });
 
 export type ReelScene = z.infer<typeof reelSceneSchema>;
