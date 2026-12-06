@@ -183,34 +183,35 @@ export function generateAmbientTechLoopWavBuffer(
   // Snap frequency to integer cycles over 8 seconds for click-free seamless looping
   const snap = (hz: number): number => Math.round(hz * durationSec) / durationSec;
 
-  // 4 warm ambient tech chords (2 seconds each): Am9 -> Fmaj7 -> Cmaj9 -> G6
+  // 4 upbeat, bright major-key chords (2 seconds each): Cadd9 -> G6 -> Fmaj9 -> Gadd9
   const chords: number[][] = [
-    [snap(110.0), snap(220.0), snap(261.63), snap(329.63), snap(493.88)], // Am9
-    [snap(87.31), snap(174.61), snap(220.0), snap(261.63), snap(329.63)], // Fmaj7
-    [snap(130.81), snap(196.0), snap(246.94), snap(293.66), snap(392.0)], // Cmaj9
-    [snap(98.0), snap(196.0), snap(246.94), snap(329.63), snap(392.0)], // G6
+    [snap(130.81), snap(261.63), snap(329.63), snap(392.0), snap(587.33)], // Cadd9
+    [snap(98.0), snap(246.94), snap(293.66), snap(392.0), snap(493.88)],   // G6
+    [snap(174.61), snap(261.63), snap(329.63), snap(440.0), snap(523.25)], // Fmaj7
+    [snap(196.0), snap(246.94), snap(293.66), snap(392.0), snap(587.33)],  // G
   ];
 
-  // Subtle ambient arpeggio notes (16 eighth-note pulses across 8 seconds)
+  // Cheerful, bouncy upbeat marimba/pluck melody (32 sixteenth/eighth-note steps over 8s at 120 BPM)
   const arpNotes = [
-    snap(523.25), snap(659.25), snap(587.33), snap(493.88),
-    snap(440.0), snap(523.25), snap(659.25), snap(523.25),
-    snap(587.33), snap(659.25), snap(783.99), snap(659.25),
-    snap(493.88), snap(587.33), snap(659.25), snap(440.0),
+    snap(523.25), snap(659.25), snap(783.99), snap(1046.5), snap(783.99), snap(659.25), snap(587.33), snap(659.25),
+    snap(493.88), snap(587.33), snap(783.99), snap(987.77), snap(783.99), snap(587.33), snap(659.25), snap(783.99),
+    snap(523.25), snap(659.25), snap(880.0), snap(1046.5), snap(880.0), snap(659.25), snap(523.25), snap(659.25),
+    snap(587.33), snap(783.99), snap(987.77), snap(1174.66), snap(987.77), snap(783.99), snap(659.25), snap(587.33),
   ];
 
   let peak = 0;
+  let noiseSeed = 0x98765432;
 
   for (let i = 0; i < totalSamples; i++) {
     const tSec = i / sampleRate;
 
-    // Chord index (2.0s per chord) with smooth 240ms crossfade between chords
+    // Chord index (2.0s per chord) with smooth 200ms crossfade
     const chordPos = tSec / 2.0;
     const chordIdx = Math.floor(chordPos) % chords.length;
     const nextChordIdx = (chordIdx + 1) % chords.length;
     const chordFrac = chordPos - Math.floor(chordPos);
 
-    const fadeWindow = 0.14; // ~280ms crossfade
+    const fadeWindow = 0.1;
     const crossfade =
       chordFrac > 1 - fadeWindow
         ? (chordFrac - (1 - fadeWindow)) / fadeWindow
@@ -224,41 +225,54 @@ export function generateAmbientTechLoopWavBuffer(
     let pad = 0;
     for (let n = 0; n < currChord.length; n++) {
       const f = currChord[n]!;
-      const weight = n === 0 ? 0.34 : 0.17;
+      const weight = n === 0 ? 0.28 : 0.16;
       pad +=
         blendCurr *
         weight *
-        (Math.sin(2 * Math.PI * f * tSec) * 0.85 +
-          Math.sin(2 * Math.PI * f * 2 * tSec) * 0.15);
+        (Math.sin(2 * Math.PI * f * tSec) * 0.8 +
+          Math.sin(2 * Math.PI * f * 2 * tSec) * 0.2);
     }
     for (let n = 0; n < nextChord.length; n++) {
       const f = nextChord[n]!;
-      const weight = n === 0 ? 0.34 : 0.17;
+      const weight = n === 0 ? 0.28 : 0.16;
       pad +=
         blendNext *
         weight *
-        (Math.sin(2 * Math.PI * f * tSec) * 0.85 +
-          Math.sin(2 * Math.PI * f * 2 * tSec) * 0.15);
+        (Math.sin(2 * Math.PI * f * tSec) * 0.8 +
+          Math.sin(2 * Math.PI * f * 2 * tSec) * 0.2);
     }
 
-    // Gentle 120 BPM breathing sidechain pulse (2 beats/sec = 16 beats in 8s)
+    // Upbeat 120 BPM bounce (2 beats/sec = 16 beats in 8s)
     const beatFrac = (tSec * 2.0) % 1;
-    const sidechain = 0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, beatFrac * 1.4));
+    const sidechain = 0.76 + 0.24 * Math.sin(Math.PI * Math.min(1, beatFrac * 1.5));
 
-    // Soft muted sub-pulse kick on every beat (very gentle, warm)
-    const pulseEnv = Math.exp(-beatFrac * 9.5);
-    const pulseFreq = snap(64) + 38 * Math.exp(-beatFrac * 24);
-    const softPulse = Math.sin(2 * Math.PI * pulseFreq * beatFrac * 0.5) * pulseEnv * 0.22;
+    // Punchy warm upbeat kick on every beat
+    const kickEnv = Math.exp(-beatFrac * 11.5);
+    const kickFreq = snap(68) + 52 * Math.exp(-beatFrac * 28);
+    const kick = Math.sin(2 * Math.PI * kickFreq * beatFrac * 0.5) * kickEnv * 0.26;
 
-    // Gentle muted bell arp every 0.5s
-    const arpIdx = Math.floor(tSec * 2.0) % arpNotes.length;
+    // Bright off-beat soft hi-hat shimmer (adds cheerful groove)
+    const offBeatFrac = (tSec * 2.0 + 0.5) % 1;
+    noiseSeed = (noiseSeed * 1664525 + 1013904223) >>> 0;
+    const white = (noiseSeed / 0xffffffff) * 2 - 1;
+    const hihatEnv = Math.exp(-offBeatFrac * 38);
+    const hihat = white * hihatEnv * 0.06;
+
+    // Cheerful bouncy marimba/pluck melody every 0.25s (eighth-notes at 120 BPM)
+    const eighthPos = tSec * 4.0;
+    const arpIdx = Math.floor(eighthPos) % arpNotes.length;
+    const eighthFrac = eighthPos - Math.floor(eighthPos);
     const arpFreq = arpNotes[arpIdx] ?? snap(523.25);
-    const arpAttack = Math.min(1, beatFrac / 0.04);
-    const arpDecay = Math.exp(-beatFrac * 5.5);
+    const arpAttack = Math.min(1, eighthFrac / 0.03);
+    const arpDecay = Math.exp(-eighthFrac * 6.5);
     const arpTone =
-      Math.sin(2 * Math.PI * arpFreq * tSec) * arpAttack * arpDecay * 0.09;
+      (Math.sin(2 * Math.PI * arpFreq * tSec) * 0.75 +
+        Math.sin(2 * Math.PI * arpFreq * 2 * tSec) * 0.25) *
+      arpAttack *
+      arpDecay *
+      0.16;
 
-    const mixed = pad * sidechain + softPulse + arpTone;
+    const mixed = pad * sidechain + kick + hihat + arpTone;
     samples[i] = mixed;
     const abs = Math.abs(mixed);
     if (abs > peak) peak = abs;

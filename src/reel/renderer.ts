@@ -63,11 +63,16 @@ async function resolveRemotionServeUrl(): Promise<string> {
   return cachedServeUrl;
 }
 
+export const MAX_REEL_DURATION_SECONDS = 45;
+
 export function computeReelDurationInFrames(
   audioDurationMs: number,
   fps: number = REEL_FPS
 ): number {
-  const totalSeconds = audioDurationMs / 1000 + REEL_OUTRO_SECONDS;
+  const totalSeconds = Math.min(
+    MAX_REEL_DURATION_SECONDS,
+    audioDurationMs / 1000 + REEL_OUTRO_SECONDS
+  );
   return Math.max(Math.round(fps * 4), Math.ceil(totalSeconds * fps));
 }
 

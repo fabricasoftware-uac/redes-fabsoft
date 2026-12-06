@@ -47,7 +47,7 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
   "theme": "reel_dark_pipeline" | "reel_light_workflow",
   "topTitle": "Gancho visual gigante para los primeros 2.8s (máximo 55 caracteres, con chispa)",
   "highlightWord": "Subcadena EXACTA dentro de topTitle para resaltar en #0052FF (o null)",
-  "narration": "Guion hablado en español natural, ágil y entretenido de 95 a 135 palabras (32 a 45 segundos reales). Frases cortas con gancho, preguntas retóricas divertidas, contrastes ingeniosos y CTA inverso al final. Sin emojis, sin asteriscos, sin acotaciones entre paréntesis, sin etiquetas como [Hook]. Solo texto limpio listo para leer por voz IA con puntuación natural.",
+  "narration": "Guion hablado en español natural, ágil y entretenido de 85 a 115 palabras (30 a 42 segundos reales, MÁXIMO 45s en total). Frases cortas con gancho, preguntas retóricas divertidas, contrastes ingeniosos y CTA inverso al final. Sin emojis, sin asteriscos, sin acotaciones entre paréntesis, sin etiquetas como [Hook]. Solo texto limpio listo para leer por voz IA con puntuación natural.",
   "scenes": [
     {
       "step": "01",
@@ -65,7 +65,7 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
 }
 
 REGLAS CRÍTICAS:
-1. "narration" DEBE tener entre 95 y 135 palabras (para 32 a 45 segundos reales), con chispa y energía, sin emojis, sin markdown, sin paréntesis de dirección.
+1. "narration" DEBE tener entre 85 y 115 palabras (para durar entre 30 y 45 segundos como MÁXIMO), con chispa y energía, sin emojis, sin markdown, sin paréntesis de dirección.
 2. "scenes" DEBE tener 4 o 5 escenas ("01" a "04"/"05") y DEBE usar al menos los 4 tipos distintos ("chat_mockup", "big_metric", "alert_popup", "flow_zoom") sin repetir el mismo "visualType" en dos escenas seguidas.
 3. En escenas "chat_mockup" y "alert_popup", "chatMessage" es obligatorio y debe sonar 100% real y cotidiano.
 4. En escenas "big_metric", "metric" es obligatorio y ultra corto (máx. 6–8 caracteres idealmente, ej. "0.4s", "24/7", "+300%").
